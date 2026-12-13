@@ -522,16 +522,22 @@ local function Create()
 end
 
 -- Opens the window, empty; or with itemID given, with that item selected
--- (in edit mode if it's tracked).
-function AddFrame.Open(itemID)
+-- (in edit mode if it's tracked). locked (the checklist's right-click Edit)
+-- turns search off so only that item's minimum and lists can change.
+function AddFrame.Open(itemID, locked)
     if not frame then
         Create()
     end
+    locked = locked and itemID ~= nil
     editing = false
     ResetFields()
     frame:Show()
     RescanBags()
-    frame.search:SetText("")
+    frame.title:SetText(locked and "Edit item" or "Add item")
+    frame.search:SetText(locked and tostring(itemID) or "")
+    frame.search:SetEnabled(not locked)
+    frame.hint:SetText(locked and "Change the minimum or lists, then save."
+        or "Type a name, shift-click an item, or enter an item ID.")
     frame.scroll:SetVerticalScroll(0)
     frame.listScroll:SetVerticalScroll(0)
     Select(itemID)

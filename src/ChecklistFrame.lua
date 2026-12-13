@@ -120,6 +120,98 @@ local function ItemRow_OnLeave()
     GameTooltip:Hide()
 end
 
+---------------------------------------------------------------------------
+-- Right-click menu: Edit / Remove. A small frame of our own rather than a
+-- dropdown template, which differs between clients.
+
+local MENU_ROW = 18
+local rowMenu
+
+local function ItemName(id)
+    return ns.ItemCache.NameOf(id) or ("item #" .. id)
+end
+
+StaticPopupDialogs["BAGCHECK_REMOVE_ITEM"] = {
+    text = "Stop tracking %s?",
+    button1 = "Remove",
+    button2 = "Cancel",
+    OnAccept = function(self, data)
+        local id = data or self.data
+        if id and ns.Data.RemoveItem(id) then
+            ns.Print("Removed " .. ItemName(id) .. ".")
+            Checklist.Refresh()
+        end
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3,
+}
+
+local function MenuButton(menu, index, text, onClick)
+    local button = CreateFrame("Button", nil, menu)
+    button:SetSize(110, MENU_ROW)
+    button:SetPoint("TOPLEFT", 6, -6 - (index - 1) * MENU_ROW)
+    button.text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    button.text:SetPoint("LEFT", 6, 0)
+    button.text:SetText(text)
+    button:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    button:SetScript("OnClick", function()
+        menu:Hide()
+        onClick(menu.itemID)
+    end)
+    return button
+end
+
+local function CreateRowMenu()
+    local menu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    menu:SetSize(122, 12 + MENU_ROW * 3)
+    menu:SetBackdrop(BACKDROP)
+    menu:SetBackdropColor(0, 0, 0, 0.95)
+    menu:SetFrameStrata("FULLSCREEN_DIALOG")
+    menu:SetClampedToScreen(true)
+    menu:EnableMouse(true)
+    menu:Hide()
+
+    menu.title = menu:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    menu.title:SetPoint("TOPLEFT", 12, -8)
+    menu.title:SetPoint("RIGHT", -8, 0)
+    menu.title:SetJustifyH("LEFT")
+    menu.title:SetWordWrap(false)
+
+    MenuButton(menu, 2, "Edit", function(id)
+        ns.AddFrame.Open(id, true)
+    end)
+    MenuButton(menu, 3, "Remove", function(id)
+        StaticPopup_Show("BAGCHECK_REMOVE_ITEM", ItemName(id), nil, id)
+    end)
+
+    -- Close when clicking anywhere else, where the client has the event.
+    local valid = C_EventUtils and C_EventUtils.IsEventValid
+    if valid and valid("GLOBAL_MOUSE_DOWN") then
+        menu:RegisterEvent("GLOBAL_MOUSE_DOWN")
+        menu:SetScript("OnEvent", function(self)
+            if self:IsShown() and not self:IsMouseOver() then
+                self:Hide()
+            end
+        end)
+    end
+    return menu
+end
+
+local function ItemRow_OnClick(self, button)
+    if button ~= "RightButton" then
+        return
+    end
+    rowMenu = rowMenu or CreateRowMenu()
+    GameTooltip:Hide()
+    rowMenu.itemID = self.itemID
+    rowMenu.title:SetText(ItemName(self.itemID))
+    rowMenu:ClearAllPoints()
+    rowMenu:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 16, 2)
+    rowMenu:Show()
+end
+
 local function GetItemRow(i)
     local row = itemPool[i]
     if not row then
@@ -138,6 +230,8 @@ local function GetItemRow(i)
         row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
         row:SetScript("OnEnter", ItemRow_OnEnter)
         row:SetScript("OnLeave", ItemRow_OnLeave)
+        row:RegisterForClicks("RightButtonUp")
+        row:SetScript("OnClick", ItemRow_OnClick)
         itemPool[i] = row
     end
     return row
@@ -226,6 +320,9 @@ function Checklist.DockTo(target)
 end
 
 function Checklist.OnBagsClosed()
+    if rowMenu then
+        rowMenu:Hide()
+    end
     if not standalone then
         Checklist.frame:Hide()
         dockedTo = nil

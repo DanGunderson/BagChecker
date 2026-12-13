@@ -297,17 +297,19 @@ Commands used below:
 
 ---
 
-### - [ ] Task 8: Edit and remove via right-click
+### - [x] Task 8: Edit and remove via right-click
 
 **Description:** Right-clicking a row opens a small menu with **Edit** and **Remove**. Edit opens AddFrame pre-filled, with the item locked and min and lists editable. Remove asks for confirmation (`StaticPopup`), then calls `Data.RemoveItem`.
 
 **Acceptance criteria:**
-- [ ] Editing min or lists updates the row's section and colour immediately
-- [ ] Remove takes the item out of every section after confirmation; cancel keeps it
-- [ ] Changes persist across `/reload`
+- [x] Editing min or lists updates the row's section and colour immediately
+- [x] Remove takes the item out of every section after confirmation; cancel keeps it
+- [x] Changes persist across `/reload`
 
 **Verification:**
-- [ ] Manual check: edit and remove flows in-game
+- [x] Manual check: edit and remove flows in-game
+
+**Progress (2026-12-13):** code complete. The menu is a small frame of our own (closes on a click elsewhere via `GLOBAL_MOUSE_DOWN` where available, and when bags close). Edit opens the Add window locked to the item. UI-only, so no new unit tests; 99 pass. In-game checks 1–7 passed 2026-12-13.
 
 **Dependencies:** Task 7
 
