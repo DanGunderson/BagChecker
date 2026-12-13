@@ -1,0 +1,208 @@
+# Spec: BagCheck — Inventory Checklist (WoW: Forever addon) — V1
+
+Addon name: **BagCheck** (also the GitHub repo, AddOns folder, `.toc` and SavedVariables name). Renamed from "RaidReady" on 2026-12-12, before any release; old saved data is not migrated.
+
+## Objective
+
+A lightweight addon for **World of Warcraft: Forever** (launched Nov 2026; client 1.60.x, internal game type "Camelot"). Players keep personal lists of items they want to carry and see at a glance whether their bags hold enough of each. Typical uses are raid consumables and crafting materials.
+
+**User:** anyone who wants to stock up on items before an activity: a raider before raid night, or a crafter gathering materials.
+
+**Success looks like:** open bags → a panel docked to the bags shows each tracked item, grouped under the lists you made, coloured grey / yellow / green by how many you carry versus your target.
+
+### User stories
+
+1. **Panel follows bags.** When I open my bags, the checklist appears docked to the left of the bag window (the combined bag, the leftmost open bag, or the Baganator / Bagnon inventory window; flips to the right if it would go off-screen). Works with Blizzard bags (Combined Bags on or off) and with the Baganator and Bagnon addons. When I close my bags, it hides.
+2. **Starts empty.** On first use the panel shows only an **Add item** button at the top (plus a short "nothing tracked yet" hint).
+3. **Add an item.** Clicking **Add item** opens a second window where I:
+   - search for an item and see results with **icon + name**. Results come from items in my bags (filtered by name as I type). I can also shift-click an item link (from chat, the AH or a tooltip) into the search box, or type an item ID, to add items I don't own yet;
+   - pick one result;
+   - set a **minimum amount** (default 1);
+   - tick zero or more **lists** it belongs to. If I tick none, it goes in **General**. I create lists by typing a name, or by picking from presets: Forever's raids and the professions.
+4. **Status colours.** Each row shows icon, name, `have / min`, coloured:
+   | State | Rule | Colour |
+   |---|---|---|
+   | Missing | count = 0 | grey |
+   | Low | 0 < count < min | yellow |
+   | Stocked | count ≥ min | green |
+
+   Only a minimum is tracked; there is no maximum.
+5. **Grouped by list.** The panel shows a section per list that has items, in the order I created the lists, then a **General** section. An item in two lists appears in both sections.
+6. **Maintain the list.** Right-clicking a row lets me edit it (change min / lists) or remove it.
+7. **Live counts.** Counts update while the panel is open when I loot, use, buy, or move items.
+8. **Persistence.** My lists survive /reload and logout. Each character has its own lists.
+
+## Tech Stack
+
+- **Language:** Lua 5.1 (WoW dialect: no `goto`, no `//`, no bitwise ops — use `bit`; no `require`/`io`/`os`). Load order is set by the `.toc`.
+- **Client API family:** modern Mainline (retail-style) client, **not** Classic. Classic globals like `GetItemInfo` are gone; use `C_Item.*`, `C_Container.*`.
+- **TOC:** `BagCheck.toc` with `## Interface: 16001`.
+- **UI:** plain Lua-created frames (`CreateFrame` with `BackdropTemplate`, `ScrollBox`/`ScrollFrame` for lists). No XML unless needed. No external libraries (no Ace3) in V1.
+- **Persistence:** `## SavedVariablesPerCharacter: BagCheckDB`.
+- **Dev tooling (local only, not shipped):** LuaJIT, `busted` (unit tests), `luacheck` (lint).
+
+### Key APIs (confirmed in-game 2026-12-12: client 1.60.1 build 71346, interface 16001, WOW_PROJECT_ID 18)
+
+| Need | API |
+|---|---|
+| Count in bags | `C_Item.GetItemCount(itemID)` (bags only, no bank) |
+| Name / icon | `C_Item.GetItemInfo`, `C_Item.GetItemIconByID`; async load via `C_Item.RequestLoadItemDataByID` + `ITEM_DATA_LOAD_RESULT` |
+| Scan bags (for search) | `C_Container.GetContainerNumSlots`, `C_Container.GetContainerItemInfo` |
+| Count changes | `BAG_UPDATE_DELAYED` event |
+| Bag open/close | `hooksecurefunc` on `ToggleBackpack`, `ToggleBag`, `OpenAllBags`, `CloseAllBags`, `OpenBag`, `CloseBag`, `ToggleAllBags` (all fire on Forever, with or without Baganator). On the next frame, find a **visible** dock target: `ContainerFrameCombinedBags`, then `ContainerFrame1..N` (7 exist), then a Baganator/Bagnon inventory window (found by name with `EnumerateFrames`, cached, at most one scan per second). While the panel is shown, re-check 5×/s to catch Escape and re-flowing bags. |
+| Save | `ADDON_LOADED` (init DB), SavedVariables |
+
+All of the above were present in the `/rr probe` run; the Classic globals `GetItemCount`/`GetItemInfo` are gone, as expected. Live check: `C_Item.GetItemCount(6948)` returned 1 and `GetItemIconByID` returned 134414. Baganator's backpack window on Forever is `Baganator_SingleViewBackpackViewFrameblizzard` (the suffix is the skin name); docking to it is confirmed in-game. The Bagnon window name is a pattern guess (`^Bagnon` + "inventory"), not yet verified.
+
+## Data Model
+
+```lua
+BagCheckDB = {
+  version = 1,
+  lists = { "Hyjal Summit", "Alchemy" },        -- ordered; user-created (typed or picked from presets)
+  items = {
+    [ITEM_ID] = { min = 5, lists = { ["Hyjal Summit"] = true } }, -- empty lists => General
+  },
+}
+```
+
+- Lists start **empty**. Presets are suggestions only, offered in the Add window and never seeded automatically:
+  - Raids: Barrow Deeps, Hyjal Summit, Onyxia's Lair.
+  - Professions: Alchemy, Blacksmithing, Cooking, Enchanting, Engineering, First Aid, Fishing, Herbalism, Leatherworking, Mining, Skinning, Tailoring.
+- "General" is reserved and can't be used as a list name. List names are unique, compared case-insensitively.
+- Name and icon are **not stored**; they're looked up from the client cache (keeps data small and localisation-safe).
+- Status is pure: `status(count, min) -> "missing" | "low" | "stocked"`.
+
+## Commands
+
+```bash
+# One-time: put the LuaRocks tools on PATH
+export PATH="$HOME/.luarocks/bin:$PATH"
+
+# Unit tests (pure logic: status, data model, grouping, docking choice, search filtering)
+busted
+
+# Lint
+luacheck src/ spec/      # settings in .luacheckrc
+
+# "Deploy" to the game for manual testing (macOS default install). Restart WoW after .toc changes.
+ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/BagCheck"
+
+# In-game
+/bc                    -- toggle a floating panel (fallback for other bag addons); also /bagcheck
+/bc help               -- list commands
+/bc probe              -- API/frame report (dev)
+/bc probe frames       -- list visible Baganator/Bagnon windows (dev)
+```
+
+## Project Structure
+
+```
+BagCheck/
+  BagCheck.toc          → addon manifest (Interface, SavedVariables, file order)
+  src/
+    Core.lua            → namespace, event dispatch, ADDON_LOADED/DB init, slash command
+    Data.lua            → DB access: items, lists, presets, grouping (pure)
+    Status.lua          → count → status/colour logic (pure)
+    BagHook.lua         → bag open/close detection and dock-target choice
+    ChecklistFrame.lua  → bag-docked panel
+    ItemCache.lua       → async name/icon lookup wrapper
+    Search.lua          → search sources + filtering (pure filter + thin WoW adapter)
+    AddFrame.lua        → "Add item" window
+    Probe.lua           → dev diagnostics (/bc probe)
+  spec/                 → busted tests with a small WoW API stub
+  SPEC.md
+  README.md
+```
+
+## Code Style
+
+```lua
+local ADDON_NAME, ns = ...          -- shared addon namespace; no new globals except the DB
+
+local Status = {}
+ns.Status = Status
+
+function Status.Get(count, min)
+    count = count or 0
+    if count <= 0 then return "missing" end
+    if count < min then return "low" end
+    return "stocked"
+end
+```
+
+- `local` everything; the only globals are `BagCheckDB`, the panel frame name and the slash command.
+- PascalCase modules/functions, camelCase locals, UPPER_CASE constants.
+- WoW API calls live in thin adapters so `Data`, `Status`, docking choice and search filtering stay testable outside the game.
+- 4-space indent, no trailing whitespace; luacheck clean.
+
+## Testing Strategy
+
+- **Unit (busted, outside the game):** `Status.Get` boundaries; add/edit/remove; lists and presets; General vs multi-list grouping; ordering; dock-target choice; search filtering; DB init from empty or nil.
+- **In-game manual checklist** (no automated harness exists for the WoW client), run before each release:
+  1. Fresh install → bags open → panel shows only the Add button.
+  2. Add item with 0 / 1 / ≥min in bags → grey / yellow / green.
+  3. Item in two lists appears in both sections; item in no list in General.
+  4. Use/loot/move item → colour updates without reopening bags.
+  5. Close bags → panel hides. Docking works with Blizzard individual bags, Combined Bags, Baganator and Bagnon.
+  6. `/reload` and relog → lists persist.
+  7. Item not yet cached → row fills in name/icon once loaded (no Lua error).
+  8. Open bags in combat → no "action blocked" / taint errors.
+- Enable `/console scriptErrors 1` during testing; zero Lua errors is a release gate.
+
+## Boundaries
+
+- **Always:** keep logic in testable pure modules; run `busted` and `luacheck` before committing; guard against nil item data; only touch our own frames.
+- **Ask first:** adding libraries (Ace3, LibDataBroker, etc.); supporting bag addons beyond Baganator and Bagnon; changing the SavedVariables schema after release; adding a bundled item database.
+- **Never:** modify, re-parent, or set attributes on Blizzard or bag-addon frames (only anchor to them and post-hook global bag functions); call protected functions; add any combat automation; commit build artefacts or WTF/ SavedVariables files.
+
+## Success Criteria
+
+1. Addon loads on the Forever live client with no "out of date" flag and no Lua errors.
+2. Panel appears within one frame of bags opening and hides when all bags close; it is visibly docked to the bag window (left side by default; flips if off-screen) for Blizzard bags, Baganator and Bagnon.
+3. Fresh install shows an empty list with the **Add item** button at top.
+4. Add window shows search results with icon + name; selecting one with a min and 0..n lists adds it to the correct section(s). Lists can be typed or picked from the raid/profession presets.
+5. Row colours match the table in User Story 4 for every boundary case.
+6. Counts refresh within ~0.5 s of a bag change while visible.
+7. Lists persist across `/reload` and relog.
+8. All unit tests pass; luacheck reports zero warnings.
+
+## Out of Scope (Deferred)
+
+- Bank / reagent-bank / alt counts — V1 is "what's in my bags now".
+- Buff/aura checking (is the flask *active*?) — different problem, and aura data may be restricted in combat on Forever.
+- Docking to bag addons other than Baganator and Bagnon; the `/bc` floating panel covers them for V1.
+- Bundled database of all Forever items — large, needs maintenance per patch.
+- Sharing lists / group-wide checks of other players.
+- Per-list minimums (one min per item in V1).
+- Shopping list / auction house integration.
+- Account-wide shared lists / profiles (V1 is per character).
+- Maximum amount per item.
+- Renaming, reordering or deleting lists (lists can only be added in V1). Candidate for V1.1.
+- Localisation beyond English UI strings.
+
+## Open Questions
+
+1. **Profession presets.** I assumed the classic profession set (listed above). Does Forever have any others, such as Jewelcrafting or Inscription, or fewer?
+2. **Deleting lists.** Is "add only" acceptable for V1? A list with no items is simply not shown on the panel.
+
+## Decisions (resolved 2026-12-12)
+
+- Search: bag contents + shift-clicked item links + item IDs.
+- Sections are user-named lists, with raid and profession presets to pick from; nothing is pre-created.
+- Green at count ≥ min; minimum only, no maximum.
+- Edit and remove via right-click.
+- Dock left of bags, flipping right when off-screen.
+- One set of lists per character.
+- Name: **BagCheck** (renamed from RaidReady); start fresh, no data migration.
+- Baganator and Bagnon docking are in V1 scope. Baganator confirmed in-game.
+
+## Assumptions (surfaced)
+
+1. Forever is a Mainline-API client; `GetItemInfo`-style globals are absent; Interface is 16001 (confirmed in-game).
+2. V1 targets Blizzard bags in both modes (Combined Bags and individual bags) plus Baganator and Bagnon. Other bag addons are out of scope.
+3. Counts are bags only.
+4. One minimum per item regardless of how many lists it's in.
+5. English-only UI.
+6. Lists are stored per character, so a list made on one character doesn't appear on another.
+7. Slash command `/bc` doesn't clash with another popular addon; `/bagcheck` always works.

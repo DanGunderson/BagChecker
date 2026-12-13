@@ -1,0 +1,56 @@
+describe("Commands.ParseAdd", function()
+    local Commands
+
+    before_each(function()
+        local ns = { commands = {} }
+        Commands = LoadAddonFile("src/Commands.lua", ns).Commands
+    end)
+
+    local LINK = "|cff1eff00|Hitem:13444::::::::60:::::|h[Major Mana Potion]|h|r"
+
+    it("parses id, min and a list name with spaces", function()
+        assert.are.same({ 13444, 5, "Hyjal Summit" }, { Commands.ParseAdd("13444 5 Hyjal Summit") })
+    end)
+
+    it("parses id and min with no list", function()
+        local id, min, list = Commands.ParseAdd("13444 5")
+        assert.are.equal(13444, id)
+        assert.are.equal(5, min)
+        assert.is_nil(list)
+    end)
+
+    it("defaults min to 1 when only an id is given", function()
+        local id, min, list = Commands.ParseAdd("  13444  ")
+        assert.are.equal(13444, id)
+        assert.are.equal(1, min)
+        assert.is_nil(list)
+    end)
+
+    it("defaults min to 1 when the next word is a list name", function()
+        assert.are.same({ 13444, 1, "Alchemy" }, { Commands.ParseAdd("13444 Alchemy") })
+    end)
+
+    it("accepts a shift-clicked item link instead of an id", function()
+        assert.are.same({ 13444, 10, "Onyxia's Lair" }, { Commands.ParseAdd(LINK .. " 10 Onyxia's Lair") })
+    end)
+
+    it("accepts a modern quality-coded link (|cnIQ4:)", function()
+        local link = "|cnIQ4:|Hitem:19019::::::::60:::::|h[Thunderfury, Blessed Blade of the Windseeker]|h|r"
+        assert.are.same({ 19019, 1, "Hyjal Summit" }, { Commands.ParseAdd(link .. " Hyjal Summit") })
+    end)
+
+    it("accepts a link with no colour code", function()
+        assert.are.same({ 2589, 20, nil }, { Commands.ParseAdd("|Hitem:2589::::::::60:::::|h[Linen Cloth]|h 20") })
+    end)
+
+    it("does not mistake digits in the item name for the min", function()
+        local link = "|cnIQ1:|Hitem:12345::::::::60:::::|h[Elixir of 100 Truths]|h|r"
+        assert.are.same({ 12345, 3, nil }, { Commands.ParseAdd(link .. " 3") })
+    end)
+
+    it("returns nil for missing or junk input", function()
+        assert.is_nil((Commands.ParseAdd("")))
+        assert.is_nil((Commands.ParseAdd(nil)))
+        assert.is_nil((Commands.ParseAdd("potion 5")))
+    end)
+end)
