@@ -25,6 +25,8 @@ read_globals = {
     "GetScreenWidth",
     "GetTime",
     "InCombatLockdown",
+    "NUM_BAG_SLOTS",
+    "NUM_TOTAL_EQUIPPED_BAG_SLOTS",
     "StaticPopup_Show",
     "UIParent",
     "WOW_PROJECT_ID",

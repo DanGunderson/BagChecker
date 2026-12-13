@@ -91,6 +91,9 @@ ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/BagChec
 # In-game
 /bc                    -- toggle a floating panel (fallback for other bag addons); also /bagcheck
 /bc help               -- list commands
+/bc add <item> [min] [list name]   -- item = name, [name], item ID or shift-clicked link.
+                                   -- Names work for items in bags or in the client cache.
+/bc remove <itemID>
 /bc probe              -- API/frame report (dev)
 /bc probe frames       -- list visible Baganator/Bagnon windows (dev)
 ```

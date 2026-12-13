@@ -37,6 +37,36 @@ function ItemCache.CountOf(id)
     return C_Item.GetItemCount(id) or 0
 end
 
+-- Finds an item ID by exact name (case-insensitive). Checks the bags first,
+-- then the client's item cache; items the client hasn't seen can't be found
+-- by name. Returns nil when not found.
+function ItemCache.FindByName(name)
+    local wanted = name:lower()
+    local lastBag = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
+    for bag = 0, lastBag do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+            local id = C_Container.GetContainerItemID(bag, slot)
+            if id then
+                local itemName = C_Item.GetItemNameByID(id)
+                if itemName and itemName:lower() == wanted then
+                    return id
+                end
+            end
+        end
+    end
+    if C_Item.GetItemInfoInstant then
+        local id = C_Item.GetItemInfoInstant(name)
+        if id then
+            return id
+        end
+    end
+    local _, link = C_Item.GetItemInfo(name)
+    if link then
+        return tonumber(link:match("|Hitem:(%d+)"))
+    end
+    return nil
+end
+
 -- fn() is called (at most once per frame) after requested items load.
 function ItemCache.OnLoaded(fn)
     listeners[#listeners + 1] = fn

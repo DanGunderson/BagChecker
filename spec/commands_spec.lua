@@ -48,9 +48,47 @@ describe("Commands.ParseAdd", function()
         assert.are.same({ 12345, 3, nil }, { Commands.ParseAdd(link .. " 3") })
     end)
 
+    describe("by item name", function()
+        local known = { ["arcane crystal"] = 12363, ["major mana potion"] = 13444 }
+        local function resolve(name)
+            return known[name:lower()]
+        end
+
+        it("resolves a typed name", function()
+            assert.are.same({ 12363, 1, nil }, { Commands.ParseAdd("Arcane Crystal", resolve) })
+        end)
+
+        it("reads min and list after the name", function()
+            assert.are.same({ 12363, 5, "Alchemy" }, { Commands.ParseAdd("Arcane Crystal 5 Alchemy", resolve) })
+        end)
+
+        it("uses the longest name that resolves, and the rest as the list", function()
+            assert.are.same({ 13444, 1, "Hyjal Summit" },
+                { Commands.ParseAdd("major mana potion Hyjal Summit", resolve) })
+        end)
+
+        it("accepts a name typed in literal brackets", function()
+            assert.are.same({ 12363, 3, nil }, { Commands.ParseAdd("[Arcane Crystal] 3", resolve) })
+        end)
+
+        it("reports an unknown name", function()
+            local id, err, name = Commands.ParseAdd("Mystery Rock 2", resolve)
+            assert.is_nil(id)
+            assert.are.equal("notfound", err)
+            assert.are.equal("Mystery Rock", name)
+        end)
+
+        it("reports an unknown name when there are no numbers", function()
+            local id, err, name = Commands.ParseAdd("Mystery Rock", resolve)
+            assert.is_nil(id)
+            assert.are.equal("notfound", err)
+            assert.are.equal("Mystery Rock", name)
+        end)
+    end)
+
     it("returns nil for missing or junk input", function()
         assert.is_nil((Commands.ParseAdd("")))
         assert.is_nil((Commands.ParseAdd(nil)))
-        assert.is_nil((Commands.ParseAdd("potion 5")))
+        assert.is_nil((Commands.ParseAdd("potion 5")))  -- no resolver: names can't be looked up
     end)
 end)
