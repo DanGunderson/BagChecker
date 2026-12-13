@@ -1,22 +1,26 @@
--- The "Add item" window: a search box and a scrolling result list (icon +
--- name). Typing searches bags and the item database; a shift-clicked link or
--- an item ID shows that one item. Clicking a result selects it. The minimum,
--- lists and Save button come in Task 7, below the results.
+-- The "Add item" window. Top half: a search box and a scrolling result list
+-- (icon + name); typing searches bags and the item database, a shift-clicked
+-- link or an item ID shows that one item, and clicking a result selects it.
+-- Bottom half: minimum, list checkboxes, new list / presets, and Save.
+-- Selecting an item that's already tracked switches to editing it.
 local _, ns = ...
 
 local AddFrame = {}
 ns.AddFrame = AddFrame
 
 local WIDTH = 300
-local HEIGHT = 420
+local HEIGHT = 560
 local PADDING = 12
-local LIST_TOP = 78         -- title + search box + hint
-local LIST_BOTTOM = 44      -- room for the selection line (and Task 7's fields)
-local LIST_WIDTH = WIDTH - PADDING * 2
+local INNER_WIDTH = WIDTH - PADDING * 2
+local LIST_TOP = 78             -- title + search box + hint
+local RESULTS_HEIGHT = 180
 local ROW_HEIGHT = 20
 local ICON_SIZE = 16
 local SCROLL_STEP = ROW_HEIGHT * 3
 local RESULT_LIMIT = 50
+local LISTS_HEIGHT = 104
+local CHECK_HEIGHT = 22
+local PRESET_ROW = 16
 
 local BACKDROP = {
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -29,7 +33,36 @@ local frame
 local bagItems = {}         -- cached on open and on bag changes
 local results = {}
 local selectedID
-local rowPool = {}
+local editing = false       -- the selected item is already tracked
+local checked = {}          -- list name -> true, for the item being added/edited
+local rowPool, checkPool, presetPool = {}, {}, {}
+
+local Refresh, RefreshLists
+
+local function MakeScroll(parent, width, height)
+    local scroll = CreateFrame("ScrollFrame", nil, parent)
+    scroll:SetSize(width, height)
+    scroll:EnableMouseWheel(true)
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+        local offset = self:GetVerticalScroll() - delta * SCROLL_STEP
+        offset = math.max(0, math.min(offset, self:GetVerticalScrollRange()))
+        self:SetVerticalScroll(offset)
+    end)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(width, 1)
+    scroll:SetScrollChild(content)
+    return scroll, content
+end
+
+---------------------------------------------------------------------------
+-- Selection, minimum, Save state
+
+local function UpdateSaveButton()
+    local ok = selectedID ~= nil and ns.Data.ParseMin(frame.minBox:GetText()) ~= nil
+    frame.save:SetEnabled(ok)
+    frame.save:SetText(editing and "Save changes" or "Save")
+    frame.minError:SetShown(ns.Data.ParseMin(frame.minBox:GetText()) == nil)
+end
 
 local function UpdateSelection()
     for _, row in ipairs(rowPool) do
@@ -43,18 +76,45 @@ local function UpdateSelection()
         local name = ns.ItemCache.NameOf(selectedID) or ("Item #" .. selectedID)
         frame.selectedIcon:SetTexture(ns.ItemCache.IconOf(selectedID))
         frame.selectedIcon:Show()
-        frame.selectedText:SetText(name)
+        frame.selectedText:SetText(editing and (name .. "  |cff999999(tracked: editing)|r") or name)
         frame.selectedText:SetFontObject("GameFontHighlight")
     else
         frame.selectedIcon:Hide()
         frame.selectedText:SetText("Nothing selected")
         frame.selectedText:SetFontObject("GameFontDisable")
     end
+    UpdateSaveButton()
 end
 
-local function Row_OnClick(self)
-    selectedID = self.itemID
+local function ResetFields()
+    frame.minBox:SetText("1")
+    wipe(checked)
+end
+
+local function Select(id)
+    local wasEditing = editing
+    selectedID = id
+    local item = id and ns.Data.GetItem(id)
+    editing = item ~= nil
+    if item then
+        frame.minBox:SetText(tostring(item.min))
+        wipe(checked)
+        for name in pairs(item.lists) do
+            checked[name] = true
+        end
+    elseif wasEditing then
+        -- Don't carry another item's settings over to a new one.
+        ResetFields()
+    end
+    RefreshLists()
     UpdateSelection()
+end
+
+---------------------------------------------------------------------------
+-- Search results
+
+local function Row_OnClick(self)
+    Select(self.itemID)
 end
 
 local function Row_OnEnter(self)
@@ -71,7 +131,7 @@ local function GetRow(i)
     local row = rowPool[i]
     if not row then
         row = CreateFrame("Button", nil, frame.content)
-        row:SetSize(LIST_WIDTH, ROW_HEIGHT)
+        row:SetSize(INNER_WIDTH, ROW_HEIGHT)
         row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_HEIGHT)
         row.icon = row:CreateTexture(nil, "ARTWORK")
         row.icon:SetSize(ICON_SIZE, ICON_SIZE)
@@ -92,7 +152,14 @@ local function GetRow(i)
     return row
 end
 
-local function Refresh()
+local function ResultTag(item)
+    if ns.Data.IsTracked(item.id) then
+        return "tracked"
+    end
+    return item.inBags and "in bags" or ""
+end
+
+Refresh = function()
     if not frame or not frame:IsShown() then
         return
     end
@@ -104,7 +171,7 @@ local function Refresh()
         row.itemID = item.id
         row.icon:SetTexture(ns.ItemCache.IconOf(item.id))
         row.name:SetText(item.name or ns.ItemCache.NameOf(item.id) or "Loading…")
-        row.tag:SetText(item.inBags and "in bags" or "")
+        row.tag:SetText(ResultTag(item))
         row:Show()
     end
     for i = #results + 1, #rowPool do
@@ -125,8 +192,160 @@ local function RescanBags()
     bagItems = ns.Search.BagItems()
 end
 
+---------------------------------------------------------------------------
+-- Lists
+
+local function Check_OnClick(self)
+    checked[self.listName] = self:GetChecked() and true or nil
+end
+
+local function GetCheck(i)
+    local check = checkPool[i]
+    if not check then
+        check = CreateFrame("CheckButton", nil, frame.listContent, "UICheckButtonTemplate")
+        check:SetSize(CHECK_HEIGHT, CHECK_HEIGHT)
+        check:SetPoint("TOPLEFT", 0, -(i - 1) * CHECK_HEIGHT)
+        check.label = check:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        check.label:SetPoint("LEFT", check, "RIGHT", 2, 0)
+        check:SetScript("OnClick", Check_OnClick)
+        checkPool[i] = check
+    end
+    return check
+end
+
+RefreshLists = function()
+    local lists = ns.Data.GetLists()
+    for i, name in ipairs(lists) do
+        local check = GetCheck(i)
+        check.listName = name
+        check.label:SetText(name)
+        check:SetChecked(checked[name] == true)
+        check:Show()
+    end
+    for i = #lists + 1, #checkPool do
+        checkPool[i]:Hide()
+    end
+    frame.listContent:SetHeight(math.max(1, #lists * CHECK_HEIGHT))
+    frame.noLists:SetShown(#lists == 0)
+end
+
+local function AddListAndCheck(name)
+    local canonical, reason = ns.Data.AddList(name)
+    if not canonical then
+        if reason == "reserved" then
+            ns.Print("General is built in: items with no list go there.")
+        end
+        return false
+    end
+    checked[canonical] = true
+    RefreshLists()
+    return true
+end
+
+local function OnNewList()
+    if AddListAndCheck(frame.newList:GetText()) then
+        frame.newList:SetText("")
+    end
+    frame.newList:ClearFocus()
+end
+
+-- A simple popup instead of a dropdown template, which varies by client.
+local function GetPresetButton(i)
+    local button = presetPool[i]
+    if not button then
+        button = CreateFrame("Button", nil, frame.presetMenu)
+        button:SetSize(160, PRESET_ROW)
+        button.text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        button.text:SetPoint("LEFT", 6, 0)
+        button:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+        button:SetScript("OnClick", function(self)
+            frame.presetMenu:Hide()
+            if self.preset then
+                AddListAndCheck(self.preset)
+            end
+        end)
+        presetPool[i] = button
+    end
+    return button
+end
+
+local function ShowPresetMenu()
+    local menu = frame.presetMenu
+    if menu:IsShown() then
+        menu:Hide()
+        return
+    end
+    local unused = ns.Data.GetUnusedPresets()
+    local entries = {}
+    local function addGroup(title, names)
+        if #names > 0 then
+            entries[#entries + 1] = { header = title }
+            for _, name in ipairs(names) do
+                entries[#entries + 1] = { preset = name }
+            end
+        end
+    end
+    addGroup("Raids", unused.raids)
+    addGroup("Professions", unused.professions)
+    if #entries == 0 then
+        entries[1] = { header = "All presets added" }
+    end
+
+    for i, entry in ipairs(entries) do
+        local button = GetPresetButton(i)
+        button:SetPoint("TOPLEFT", 6, -6 - (i - 1) * PRESET_ROW)
+        button.preset = entry.preset
+        button.text:SetText(entry.preset or entry.header)
+        button.text:SetFontObject(entry.preset and "GameFontHighlightSmall" or "GameFontNormalSmall")
+        button:SetEnabled(entry.preset ~= nil)
+        button:Show()
+    end
+    for i = #entries + 1, #presetPool do
+        presetPool[i]:Hide()
+    end
+    menu:SetHeight(12 + #entries * PRESET_ROW)
+    menu:Show()
+end
+
+---------------------------------------------------------------------------
+-- Save
+
+local function OnSave()
+    local min = ns.Data.ParseMin(frame.minBox:GetText())
+    if not selectedID or not min then
+        return
+    end
+    local ok, err
+    if editing then
+        ok, err = ns.Data.UpdateItem(selectedID, min, checked)
+    else
+        ok, err = ns.Data.AddItem(selectedID, min, checked)
+    end
+    if not ok then
+        ns.Print("Couldn't save that item (" .. tostring(err) .. ").")
+        return
+    end
+
+    local lists = {}
+    for name in pairs(checked) do
+        lists[#lists + 1] = name
+    end
+    table.sort(lists)
+    local where = #lists > 0 and table.concat(lists, ", ") or ns.Data.GENERAL
+    local name = ns.ItemCache.NameOf(selectedID) or ("item #" .. selectedID)
+    ns.Print(("%s %s (min %d) in %s."):format(editing and "Updated" or "Added", name, min, where))
+
+    if ns.Checklist.frame and ns.Checklist.frame:IsShown() then
+        ns.Checklist.Refresh()
+    end
+    frame:Hide()
+end
+
+---------------------------------------------------------------------------
+-- Shift-click links
+
 -- Shift-clicking an item calls the chat link inserter; when our search box
--- has focus, put the link there instead of (also) in chat.
+-- has focus, put the link there too.
 local function OnInsertLink(link)
     if frame and frame:IsShown() and frame.search:HasFocus() and type(link) == "string"
         and link:find("|Hitem:", 1, true) then
@@ -142,6 +361,15 @@ local function HookLinkInsert()
     elseif _G.ChatEdit_InsertLink then
         hooksecurefunc("ChatEdit_InsertLink", OnInsertLink)
     end
+end
+
+---------------------------------------------------------------------------
+-- Layout
+
+local function Label(parent, text, font)
+    local label = parent:CreateFontString(nil, "OVERLAY", font or "GameFontNormalSmall")
+    label:SetText(text)
+    return label
 end
 
 local function Create()
@@ -160,69 +388,123 @@ local function Create()
     f:Hide()
     -- Escape closes the window.
     table.insert(UISpecialFrames, "BagCheckAddFrame")
+    frame = f
 
-    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title = Label(f, "Add item", "GameFontNormal")
     f.title:SetPoint("TOPLEFT", PADDING, -PADDING)
-    f.title:SetText("Add item")
 
     f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     f.close:SetPoint("TOPRIGHT", -2, -2)
 
+    -- Search
     f.search = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
-    f.search:SetSize(LIST_WIDTH - 6, 20)
+    f.search:SetSize(INNER_WIDTH - 6, 20)
     f.search:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 6, -8)
     f.search:SetAutoFocus(false)
-    f.search:SetScript("OnTextChanged", Refresh)
+    f.search:SetScript("OnTextChanged", function() Refresh() end)
     f.search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     f.search:SetScript("OnEnterPressed", function(self)
         if results[1] then
-            selectedID = results[1].id
-            UpdateSelection()
+            Select(results[1].id)
         end
         self:ClearFocus()
     end)
 
-    f.hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    f.hint = Label(f, "Type a name, shift-click an item, or enter an item ID.", "GameFontDisableSmall")
     f.hint:SetPoint("TOPLEFT", f.search, "BOTTOMLEFT", -6, -4)
-    f.hint:SetText("Type a name, shift-click an item, or enter an item ID.")
 
-    f.scroll = CreateFrame("ScrollFrame", nil, f)
+    f.scroll, f.content = MakeScroll(f, INNER_WIDTH, RESULTS_HEIGHT)
     f.scroll:SetPoint("TOPLEFT", PADDING, -LIST_TOP)
-    f.scroll:SetPoint("BOTTOMRIGHT", -PADDING, LIST_BOTTOM)
-    f.scroll:EnableMouseWheel(true)
-    f.scroll:SetScript("OnMouseWheel", function(self, delta)
-        local offset = self:GetVerticalScroll() - delta * SCROLL_STEP
-        offset = math.max(0, math.min(offset, self:GetVerticalScrollRange()))
-        self:SetVerticalScroll(offset)
-    end)
-    f.content = CreateFrame("Frame", nil, f.scroll)
-    f.content:SetSize(LIST_WIDTH, 1)
-    f.scroll:SetScrollChild(f.content)
 
-    f.emptyHint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    f.emptyHint = Label(f, "", "GameFontDisableSmall")
     f.emptyHint:SetPoint("TOP", f.scroll, "TOP", 0, -12)
 
     f.divider = f:CreateTexture(nil, "ARTWORK")
     f.divider:SetColorTexture(1, 1, 1, 0.15)
-    f.divider:SetHeight(1)
-    f.divider:SetPoint("BOTTOMLEFT", PADDING, LIST_BOTTOM - 6)
-    f.divider:SetPoint("BOTTOMRIGHT", -PADDING, LIST_BOTTOM - 6)
+    f.divider:SetSize(INNER_WIDTH, 1)
+    f.divider:SetPoint("TOPLEFT", f.scroll, "BOTTOMLEFT", 0, -6)
 
+    -- Selected item
     f.selectedIcon = f:CreateTexture(nil, "ARTWORK")
     f.selectedIcon:SetSize(20, 20)
-    f.selectedIcon:SetPoint("BOTTOMLEFT", PADDING + 2, PADDING + 2)
-    f.selectedText = f:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    f.selectedIcon:SetPoint("TOPLEFT", f.divider, "BOTTOMLEFT", 2, -8)
+    f.selectedText = Label(f, "", "GameFontDisable")
     f.selectedText:SetPoint("LEFT", f.selectedIcon, "RIGHT", 8, 0)
-    f.selectedText:SetPoint("RIGHT", -PADDING, 0)
+    f.selectedText:SetPoint("RIGHT", f, "RIGHT", -PADDING, 0)
     f.selectedText:SetJustifyH("LEFT")
     f.selectedText:SetWordWrap(false)
 
+    -- Minimum
+    f.minLabel = Label(f, "Minimum to carry:")
+    f.minLabel:SetPoint("TOPLEFT", f.divider, "BOTTOMLEFT", 0, -42)
+    f.minBox = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+    f.minBox:SetSize(50, 20)
+    f.minBox:SetPoint("LEFT", f.minLabel, "RIGHT", 12, 0)
+    f.minBox:SetAutoFocus(false)
+    f.minBox:SetMaxLetters(5)
+    f.minBox:SetScript("OnTextChanged", function() UpdateSaveButton() end)
+    f.minBox:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    f.minBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    f.minError = Label(f, "whole number, 1 or more", "GameFontRedSmall")
+    f.minError:SetPoint("LEFT", f.minBox, "RIGHT", 8, 0)
+
+    -- Lists
+    f.listsLabel = Label(f, "Lists |cff999999(none ticked: General)|r")
+    f.listsLabel:SetPoint("TOPLEFT", f.minLabel, "BOTTOMLEFT", 0, -16)
+    f.listScroll, f.listContent = MakeScroll(f, INNER_WIDTH, LISTS_HEIGHT)
+    f.listScroll:SetPoint("TOPLEFT", f.listsLabel, "BOTTOMLEFT", 0, -4)
+    f.noLists = Label(f, "No lists yet. Add one below, or leave it in General.", "GameFontDisableSmall")
+    f.noLists:SetPoint("TOPLEFT", f.listScroll, "TOPLEFT", 4, -6)
+
+    f.newList = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+    f.newList:SetSize(130, 20)
+    f.newList:SetPoint("TOPLEFT", f.listScroll, "BOTTOMLEFT", 6, -6)
+    f.newList:SetAutoFocus(false)
+    f.newList:SetMaxLetters(40)
+    f.newList:SetScript("OnEnterPressed", OnNewList)
+    f.newList:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+
+    f.addList = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    f.addList:SetSize(64, 22)
+    f.addList:SetPoint("LEFT", f.newList, "RIGHT", 6, 0)
+    f.addList:SetText("New list")
+    f.addList:SetScript("OnClick", OnNewList)
+
+    f.presets = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    f.presets:SetSize(70, 22)
+    f.presets:SetPoint("LEFT", f.addList, "RIGHT", 4, 0)
+    f.presets:SetText("Presets")
+    f.presets:SetScript("OnClick", ShowPresetMenu)
+
+    f.presetMenu = CreateFrame("Frame", nil, f, "BackdropTemplate")
+    f.presetMenu:SetWidth(172)
+    f.presetMenu:SetBackdrop(BACKDROP)
+    f.presetMenu:SetBackdropColor(0, 0, 0, 0.95)
+    f.presetMenu:SetFrameStrata("FULLSCREEN_DIALOG")
+    f.presetMenu:SetPoint("TOPLEFT", f.presets, "BOTTOMLEFT", 0, -2)
+    f.presetMenu:SetClampedToScreen(true)
+    f.presetMenu:EnableMouse(true)
+    f.presetMenu:Hide()
+
+    -- Save / Cancel
+    f.save = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    f.save:SetSize(110, 24)
+    f.save:SetPoint("BOTTOMLEFT", PADDING, PADDING)
+    f.save:SetScript("OnClick", OnSave)
+
+    f.cancel = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    f.cancel:SetSize(80, 24)
+    f.cancel:SetPoint("BOTTOMRIGHT", -PADDING, PADDING)
+    f.cancel:SetText("Cancel")
+    f.cancel:SetScript("OnClick", function() f:Hide() end)
+
     f:SetScript("OnHide", function()
         f.search:ClearFocus()
+        f.minBox:ClearFocus()
+        f.newList:ClearFocus()
+        f.presetMenu:Hide()
         GameTooltip:Hide()
     end)
-
-    frame = f
 
     ns.RegisterEvent("BAG_UPDATE_DELAYED", function()
         if f:IsShown() then
@@ -239,20 +521,26 @@ local function Create()
     HookLinkInsert()
 end
 
-function AddFrame.Open()
+-- Opens the window, empty; or with itemID given, with that item selected
+-- (in edit mode if it's tracked).
+function AddFrame.Open(itemID)
     if not frame then
         Create()
     end
-    selectedID = nil
+    editing = false
+    ResetFields()
     frame:Show()
     RescanBags()
     frame.search:SetText("")
     frame.scroll:SetVerticalScroll(0)
+    frame.listScroll:SetVerticalScroll(0)
+    Select(itemID)
     Refresh()
-    frame.search:SetFocus()
+    if not itemID then
+        frame.search:SetFocus()
+    end
 end
 
--- For Task 7 (Save): the item currently selected, or nil.
 function AddFrame.GetSelected()
     return selectedID
 end

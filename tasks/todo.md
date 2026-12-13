@@ -275,17 +275,19 @@ Commands used below:
 
 ---
 
-### - [ ] Task 7: Add window: minimum, lists, save
+### - [x] Task 7: Add window: minimum, lists, save
 
 **Description:** Below the results, add a minimum number input (default 1, integer ≥ 1), a checkbox list of the character's lists, and a "new list" text box with a button plus a preset dropdown (raids and professions not already added). **Save** calls `Data.AddItem`, refreshes the checklist and closes the window. Adding an already-tracked item opens it in edit mode instead of duplicating it.
 
 **Acceptance criteria:**
-- [ ] Saving with 0 lists puts the item under General; with 2 lists, under both
-- [ ] Creating a list (typed or from a preset) adds it to the checkbox list, and it persists across `/reload`
-- [ ] Save is disabled until an item is selected; invalid min is rejected
+- [x] Saving with 0 lists puts the item under General; with 2 lists, under both
+- [x] Creating a list (typed or from a preset) adds it to the checkbox list, and it persists across `/reload`
+- [x] Save is disabled until an item is selected; invalid min is rejected
 
 **Verification:**
-- [ ] Manual check: add three items covering General, one list and two lists; `/reload`; all three are still there
+- [x] Manual check: add three items covering General, one list and two lists; `/reload`; all three are still there
+
+**Progress (2026-12-13):** code complete; `Data.ParseMin` and `Data.GetUnusedPresets` tested (98 tests). Presets use a small built-in popup rather than a dropdown template. `AddFrame.Open(itemID)` also opens an item for editing, ready for Task 8. In-game checks 1–6 passed 2026-12-13.
 
 **Dependencies:** Task 6
 

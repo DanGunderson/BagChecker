@@ -68,7 +68,7 @@ Full task detail with acceptance criteria is in [todo.md](todo.md).
 
 ### Phase 3: Add / edit
 - [x] Task 6: Add window: search with icon + name
-- [ ] Task 7: Add window: minimum, lists, save
+- [x] Task 7: Add window: minimum, lists, save
 - [ ] Task 8: Edit and remove via right-click
 
 ### Checkpoint C: Feature complete

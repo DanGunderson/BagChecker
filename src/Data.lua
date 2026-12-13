@@ -92,6 +92,29 @@ function Data.GetPresets()
     return { raids = CopyArray(PRESETS.raids), professions = CopyArray(PRESETS.professions) }
 end
 
+-- Presets not yet added as lists, for the Add window's preset menu.
+function Data.GetUnusedPresets()
+    local unused = {}
+    for group, names in pairs(PRESETS) do
+        unused[group] = {}
+        for _, name in ipairs(names) do
+            if not FindList(name) then
+                table.insert(unused[group], name)
+            end
+        end
+    end
+    return unused
+end
+
+-- The Add window's minimum box: a whole number of 1 or more, else nil.
+function Data.ParseMin(text)
+    local n = tonumber(type(text) == "string" and Trim(text) or nil)
+    if n and n >= 1 and n == math.floor(n) then
+        return n
+    end
+    return nil
+end
+
 function Data.GetLists()
     return CopyArray(db.lists)
 end
