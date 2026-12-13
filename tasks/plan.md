@@ -67,7 +67,7 @@ Full task detail with acceptance criteria is in [todo.md](todo.md).
 - [x] Human review (passed 2026-12-13)
 
 ### Phase 3: Add / edit
-- [ ] Task 6: Add window: search with icon + name
+- [x] Task 6: Add window: search with icon + name
 - [ ] Task 7: Add window: minimum, lists, save
 - [ ] Task 8: Edit and remove via right-click
 

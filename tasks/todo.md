@@ -252,18 +252,20 @@ Commands used below:
 
 ---
 
-### - [ ] Task 6: Add window: search with icon + name
+### - [x] Task 6: Add window: search with icon + name
 
 **Description:** `Search` has a pure part, `Filter(items, query)` (case-insensitive substring match) plus `ParseInput(text)`, which turns an item link, `item:12345` or a bare `12345` into an item ID. It also has an adapter that scans bags with `C_Container` and returns unique usable items. `AddFrame` holds a search box and a scrolling result list (icon + name). Typing filters the bag items. Pasting or shift-clicking a link, or typing an ID, shows that single item. Clicking a result selects it. The **Add item** button opens this window.
 
 **Acceptance criteria:**
-- [ ] Typing filters bag items by name with icon and name shown
-- [ ] Shift-clicking an item link (bag, chat or tooltip) into the focused box, or typing an ID, shows that item as a result
-- [ ] Unit tests cover `Filter` and `ParseInput` (link, `item:` string, bare ID, junk input)
+- [x] Typing filters bag items by name with icon and name shown
+- [x] Shift-clicking an item link (bag, chat or tooltip) into the focused box, or typing an ID, shows that item as a result
+- [x] Unit tests cover `Filter` and `ParseInput` (link, `item:` string, bare ID, junk input), plus `Merge` (bags first, no duplicates, limit)
+
+**Note (2026-12-13):** search now also draws on the bundled item database, so typing a name lists items you don't own; bag matches come first, tagged "in bags". All bag items are listed, not only usable ones.
 
 **Verification:**
-- [ ] Tests pass: `busted`
-- [ ] Manual check: search, link and ID flows in-game
+- [x] Tests pass: `busted` (95)
+- [x] Manual check: search, link and ID flows in-game (confirmed 2026-12-13)
 
 **Dependencies:** Task 5
 

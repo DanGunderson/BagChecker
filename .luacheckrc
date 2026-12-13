@@ -30,6 +30,7 @@ read_globals = {
     "NUM_TOTAL_EQUIPPED_BAG_SLOTS",
     "StaticPopup_Show",
     "UIParent",
+    "UISpecialFrames",
     "WOW_PROJECT_ID",
     "hooksecurefunc",
     "strtrim",

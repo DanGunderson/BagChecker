@@ -10,7 +10,9 @@ src\Data.lua
 src\Rows.lua
 src\ItemDB.lua
 src\ItemCache.lua
+src\Search.lua
 src\ChecklistFrame.lua
+src\AddFrame.lua
 src\BagHook.lua
 src\Commands.lua
 src\Probe.lua
