@@ -92,6 +92,45 @@ local function GetFrames()
     return _G.ContainerFrameCombinedBags, individualFrames
 end
 
+-- Pure: walk frames with an EnumerateFrames-style iterator and collect bag
+-- addon windows. Forbidden (protected) frames are skipped before any other
+-- method is called on them: touching them throws a taint error.
+function BagHook.CollectAddonFrames(enumerate)
+    local found = {}
+    local frame = enumerate()
+    while frame do
+        local forbidden = frame.IsForbidden and frame:IsForbidden()
+        if not forbidden and frame.GetName then
+            if BagHook.IsAddonBagName(frame:GetName()) then
+                found[#found + 1] = frame
+            end
+        end
+        frame = enumerate(frame)
+    end
+    return found
+end
+
+-- Pure: only walk every frame when a bag addon is loaded and we haven't
+-- found its windows yet. Without this, every bag close would trigger a scan.
+function BagHook.ShouldScan(cachedCount, bagAddonLoaded)
+    return bagAddonLoaded and cachedCount == 0
+end
+
+local BAG_ADDONS = { "Baganator", "Bagnon" }
+
+local function IsBagAddonLoaded()
+    local isLoaded = C_AddOns and C_AddOns.IsAddOnLoaded
+    if not isLoaded then
+        return false
+    end
+    for _, name in ipairs(BAG_ADDONS) do
+        if isLoaded(name) then
+            return true
+        end
+    end
+    return false
+end
+
 -- Bag addons create their windows lazily, so scan for them on demand and
 -- cache what we find. Scans are throttled; EnumerateFrames walks every frame.
 local addonFrames = {}
@@ -103,21 +142,13 @@ local function ScanAddonFrames()
         return
     end
     lastScan = now
-    wipe(addonFrames)
-    local frame = EnumerateFrames()
-    while frame do
-        local name = frame.GetName and frame:GetName()
-        if BagHook.IsAddonBagName(name) then
-            addonFrames[#addonFrames + 1] = frame
-        end
-        frame = EnumerateFrames(frame)
-    end
+    addonFrames = BagHook.CollectAddonFrames(EnumerateFrames)
 end
 
 function BagHook.FindOpenBag(allowScan)
     local combined, frames = GetFrames()
     local target = BagHook.PickDockTarget(combined, frames, addonFrames)
-    if not target and allowScan then
+    if not target and allowScan and BagHook.ShouldScan(#addonFrames, IsBagAddonLoaded()) then
         ScanAddonFrames()
         target = BagHook.PickDockTarget(combined, frames, addonFrames)
     end

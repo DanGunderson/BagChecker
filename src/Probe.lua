@@ -165,19 +165,26 @@ local MAX_FRAME_LINES = 40
 function Probe.Frames()
     ns.Print("probe frames — Baganator loaded: " .. tostring(_G.Baganator ~= nil)
         .. ", Bagnon loaded: " .. tostring(_G.Bagnon ~= nil))
-    local shown = 0
+    local shown, forbidden = 0, 0
     local frame = EnumerateFrames()
     while frame do
-        local name = frame.GetName and frame:GetName()
+        -- Forbidden (protected) frames throw if touched; skip them first.
+        local isForbidden = frame.IsForbidden and frame:IsForbidden()
+        if isForbidden then
+            forbidden = forbidden + 1
+        end
+        local name = not isForbidden and frame.GetName and frame:GetName()
         if name and frame:IsVisible() then
             local lower = name:lower()
             if lower:find("baganator") or lower:find("bagnon") then
                 shown = shown + 1
                 if shown <= MAX_FRAME_LINES then
                     local parent = frame:GetParent()
+                    local parentName = parent and not (parent.IsForbidden and parent:IsForbidden())
+                        and parent:GetName() or nil
                     print(("  %s  %dx%d  parent=%s  match=%s"):format(
                         name, math.floor(frame:GetWidth() or 0), math.floor(frame:GetHeight() or 0),
-                        tostring(parent and parent:GetName()), tostring(ns.BagHook.IsAddonBagName(name))))
+                        tostring(parentName), tostring(ns.BagHook.IsAddonBagName(name))))
                 end
             end
         end
@@ -186,7 +193,7 @@ function Probe.Frames()
     if shown > MAX_FRAME_LINES then
         print(("  ...and %d more"):format(shown - MAX_FRAME_LINES))
     end
-    print(("  %d visible Baganator/Bagnon frames"):format(shown))
+    print(("  %d visible Baganator/Bagnon frames (%d forbidden frames skipped)"):format(shown, forbidden))
     local target = ns.BagHook.FindOpenBag(true)
     print("  BagCheck would dock to: " .. tostring(target and target:GetName()))
 end
