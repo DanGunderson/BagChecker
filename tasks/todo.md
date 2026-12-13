@@ -166,6 +166,92 @@ Commands used below:
 
 ## Phase 3: Add / edit
 
+## Phase 2b: Item database ([SPEC-item-database.md](../SPEC-item-database.md))
+
+### - [x] Task DB1: Spike: extract item tables from the local Forever install
+
+**Description:** Install the .NET SDK. Build a throwaway console app in `tools/itemdb/` that uses TACTSharp to open the local CASC storage (product `wowf`) and extract `DBFilesClient/ItemSparse.db2` and `DBFilesClient/Item.db2`. Decode both with DBCD and WoWDBDefs, then print row counts and a few sample rows. If TACTSharp can't open `wowf` locally, try CascLib before reporting back.
+
+**Acceptance criteria:**
+- [x] Both tables decode without errors for build 1.60.1.71346
+- [x] Item 6948 decodes as "Hearthstone"; counts per class 0, 5 and 7 are printed
+- [x] Whether hotfixes (`DBCache.bin`) are applied is known and noted
+
+**Verification:**
+- [x] Manual check: spike output recorded below
+
+**Results (2026-12-13):**
+- Toolchain: .NET 11 SDK via `brew install dotnet` (the cask needs sudo; the formula doesn't). TACTSharp built from source (wowdev/TACTSharp @ 25fcdef), run with `DOTNET_ROLL_FORWARD=Major`. DBCD 2.3.1 from NuGet. WoWDBDefs `.dbd` files fetched from GitHub master.
+- Extraction: `TACTTool -p wowf -d "/Applications/World of Warcraft" -m fdid -i <id>` reads build `WOW-71346patch1.60.1_Retail` locally in under 0.5 s. ItemSparse.db2 is FDID 1572924 (6.9 MB, WDC5); Item.db2 is FDID 841626 (0.3 MB, WDC5).
+- Decode without hotfixes: ItemSparse 19,377 rows, Item 31,984 rows. Classes with names: 0 = 1,978, 5 = 46, 7 = 611 (2,635 total).
+- With `_forever_/Cache/ADB/enUS/DBCache.bin` applied: ItemSparse 25,146 rows, Item 31,128 rows. Classes with names: 0 = 1,991, 5 = 46, 7 = 614 (**2,651 total**).
+- Samples: 6948 Hearthstone (15/0), 13444 Major Mana Potion (0/1), 2589 Linen Cloth (7/5), 12363 Arcane Crystal (7/11).
+- TACTTool writes a cache of decoded build manifests to `tools/itemdb/cache/` (~190 MB, git-ignored, safe to delete). It's not yet confirmed whether any of those came from Blizzard's CDN or all from the local install; check in DB2 by running with networking off.
+- Note for DB2: hotfixes depend on what this client has received, so "byte-identical output" holds for the same build **and** the same `DBCache.bin`. The generator should record whether hotfixes were applied, plus the file's date, in the header.
+
+**Dependencies:** None
+
+**Files likely touched:** `tools/itemdb/*` (spike code), `.gitignore` (tool build output)
+
+**Estimated scope:** M (mostly tool setup)
+
+---
+
+### - [x] Task DB2: Generator writes `BagCheck_Data/ItemDB.lua`
+
+**Description:** Turn the spike into the generator. It filters to classes 0, 5 and 7, drops placeholder and test names, de-duplicates names (keeping the highest ID, others as alternates), sorts by name then ID, and writes a Lua file with a header giving the build and row count. Add a `README` in `tools/itemdb/` with the regenerate command.
+
+**Acceptance criteria:**
+- [x] Output is under 1 MB, and regenerating from the same build gives a byte-identical file
+- [x] The header records the build and row count; a spot check of 10 known items is correct
+- [x] The generator lives only under `tools/`; the output lives only under `BagCheck_Data/`
+
+**Verification:**
+- [x] Run the generator twice and `cmp` the outputs; `luajit -e 'dofile("BagCheck_Data/ItemDB.lua")'` loads
+
+**Results (2026-12-13):**
+- `tools/itemdb/setup.sh` + `generate.sh`; generation takes ~2 s.
+- `BagCheck_Data/ItemDB.lua`: 2,482 names, 2,574 item IDs, 53 names with alternates, 77 placeholder names dropped (all reviewed), **187 KB**. Byte-identical across runs.
+- Spot checks OK: Major Mana Potion 13444, Linen Cloth 2589, Arcane Crystal 12363, Elixir of the Mongoose 13452, Flask of the Titans 13510, Runecloth 14047, Thorium Bar 12359, Heavy Runecloth Bandage 14530, Mageroyal 785, Black Lotus 13468, Dense Sharpening Stone 12404. Hearthstone is correctly absent (class 15).
+- **Deviation from the spec:** extraction is not fully offline. TACTTool calls Blizzard's version service (Ribbit) and CDN for a ~4 KB product config, because Forever's `.build.info` has no product-config entry. With the network blocked, TACTTool aborts. Item data itself comes from the local install. Accepted on 2026-12-13 (spec Decisions item 5).
+
+**Dependencies:** DB1
+
+**Files likely touched:** `tools/itemdb/*`, `BagCheck_Data/ItemDB.lua`, `BagCheck_Data/BagCheck_Data.toc`
+
+**Estimated scope:** M
+
+---
+
+### - [x] Task DB3: ItemDB module, load-on-demand, lookup order
+
+**Description:** Add `BagCheck_Data/BagCheck_Data.toc` (`LoadOnDemand: 1`, `Dependencies: BagCheck`). Add `src/ItemDB.lua` with pure `FindExact(name)` and `Search(query, limit)`, prefix matches first, working over a data table the data addon registers. Load the data addon on first use with `C_AddOns.LoadAddOn`. Change `ItemCache.FindByName` to check bags, then ItemDB, then the client cache. Add the second AddOns link.
+
+**Acceptance criteria:**
+- [x] busted tests on a small fixture cover exact, prefix, substring, case, limit and duplicate names
+- [x] `BagCheck_Data` isn't loaded at login; it loads on the first name lookup
+- [x] Existing tests still pass; lint is clean (80 tests)
+
+**Verification:**
+- [x] Tests pass: `busted`; lint clean
+- [x] Manual check: on login, `/dump C_AddOns.IsAddOnLoaded("BagCheck_Data")` returns false; after `/bc add <name>` it returns true (confirmed 2026-12-13)
+
+**Dependencies:** DB2
+
+**Files likely touched:** `src/ItemDB.lua`, `spec/itemdb_spec.lua`, `src/ItemCache.lua`, `BagCheck.toc`, `BagCheck_Data/BagCheck_Data.toc`
+
+**Estimated scope:** M
+
+---
+
+### Checkpoint DB: Item database works in-game
+- [x] `/bc add <name>` finds a consumable you've never seen (Black Lotus; Forever-only Flask of Natural Accuracy)
+- [x] No Lua errors; no noticeable hitch on first lookup
+- [x] Spec delta success criteria 1–8 met; status set to implemented and folded into SPEC.md
+- [x] Human review (in-game checks passed 2026-12-13)
+
+---
+
 ### - [ ] Task 6: Add window: search with icon + name
 
 **Description:** `Search` has a pure part, `Filter(items, query)` (case-insensitive substring match) plus `ParseInput(text)`, which turns an item link, `item:12345` or a bare `12345` into an item ID. It also has an adapter that scans bags with `C_Container` and returns unique usable items. `AddFrame` holds a search box and a scrolling result list (icon + name). Typing filters the bag items. Pasting or shift-clicking a link, or typing an ID, shows that single item. Clicking a result selects it. The **Add item** button opens this window.

@@ -12,3 +12,11 @@ luacov.*.out
 
 # Never commit game saved data
 WTF/
+
+# Item database generator: build output, vendored sources, extracted game files
+tools/itemdb/bin/
+tools/itemdb/**/obj/
+tools/itemdb/vendor/
+tools/itemdb/extract/
+tools/itemdb/defs/
+tools/itemdb/cache/

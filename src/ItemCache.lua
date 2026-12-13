@@ -38,8 +38,9 @@ function ItemCache.CountOf(id)
 end
 
 -- Finds an item ID by exact name (case-insensitive). Checks the bags first,
--- then the client's item cache; items the client hasn't seen can't be found
--- by name. Returns nil when not found.
+-- then the bundled item database (loading BagCheck_Data on first use), then
+-- the client's item cache for items newer than the database. Returns nil
+-- when not found.
 function ItemCache.FindByName(name)
     local wanted = name:lower()
     local lastBag = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
@@ -52,6 +53,12 @@ function ItemCache.FindByName(name)
                     return id
                 end
             end
+        end
+    end
+    if ns.ItemDB.Ensure() then
+        local id = ns.ItemDB.FindExact(name)
+        if id then
+            return id
         end
     end
     if C_Item.GetItemInfoInstant then

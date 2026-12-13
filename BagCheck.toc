@@ -8,6 +8,7 @@ src\Core.lua
 src\Status.lua
 src\Data.lua
 src\Rows.lua
+src\ItemDB.lua
 src\ItemCache.lua
 src\ChecklistFrame.lua
 src\BagHook.lua

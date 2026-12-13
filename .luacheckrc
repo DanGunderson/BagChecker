@@ -13,6 +13,7 @@ globals = {
 
 -- WoW API the addon reads.
 read_globals = {
+    "C_AddOns",
     "C_CVar",
     "C_Container",
     "C_EventUtils",

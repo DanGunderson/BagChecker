@@ -58,6 +58,14 @@ Full task detail with acceptance criteria is in [todo.md](todo.md).
 - [ ] Manual checklist items 1, 2, 4, 5, 6 and 8 from the spec pass
 - [ ] Human review
 
+### Phase 2b: Item database (added 2026-12-13, [SPEC-item-database.md](../SPEC-item-database.md))
+- [x] Task DB1: Spike: extract ItemSparse/Item from the local `wowf` install (2,651 items in classes 0/5/7)
+- [x] Task DB2: Generator writes `BagCheck_Data/ItemDB.lua` (2,482 names, 187 KB)
+- [x] Task DB3: ItemDB module, load-on-demand, lookup order
+
+### Checkpoint DB: name lookup finds never-seen items in-game
+- [x] Human review (passed 2026-12-13)
+
 ### Phase 3: Add / edit
 - [ ] Task 6: Add window: search with icon + name
 - [ ] Task 7: Add window: minimum, lists, save
@@ -85,6 +93,8 @@ Full task detail with acceptance criteria is in [todo.md](todo.md).
 | Third-party bag addons replace the Blizzard bags, so the panel never docks | Med | Baganator and Bagnon are supported (Task 4b). Others are out of scope for V1; `/bc` opens the panel standalone and draggable. |
 | Combat taint or "action blocked" | Low | Only our own unprotected frames and `hooksecurefunc`; no secure templates. Manual check 8. |
 | No Lua tooling on this Mac (no lua, luajit, luarocks, busted or luacheck) | Low | Task 2 installs them with Homebrew and LuaRocks (needs your OK, see Open Questions). |
+| TACTSharp or DBCD can't read the `wowf` product or its DB2 format locally | High | DB1 is a spike done before any addon changes. Fallbacks: CascLib for extraction; WoWDBDefs layouts are already confirmed for 1.60.1.71346. |
+| Item database goes stale after patches | Med | Lookup falls back to the client cache for newer items; the generator records the build, and rerunning it is one command. |
 | Forever patches change the interface number | Low | Single `## Interface:` line; re-check with `/dump select(4, GetBuildInfo())`. |
 
 ## Open Questions

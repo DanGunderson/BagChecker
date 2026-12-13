@@ -106,8 +106,8 @@ end
 ns.commands.add = function(text)
     local id, min, list = Commands.ParseAdd(text, ns.ItemCache.FindByName)
     if not id and min == "notfound" then
-        ns.Print(("couldn't find an item called \"%s\". Names work for items in your bags"
-            .. " or seen recently; otherwise shift-click the item or use its ID."):format(list))
+        ns.Print(("couldn't find an item called \"%s\". Check the spelling, or shift-click"
+            .. " the item or use its ID."):format(list))
         return
     end
     if not id then

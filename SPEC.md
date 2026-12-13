@@ -15,7 +15,7 @@ A lightweight addon for **World of Warcraft: Forever** (launched Nov 2026; clien
 1. **Panel follows bags.** When I open my bags, the checklist appears docked to the left of the bag window (the combined bag, the leftmost open bag, or the Baganator / Bagnon inventory window; flips to the right if it would go off-screen). Works with Blizzard bags (Combined Bags on or off) and with the Baganator and Bagnon addons. When I close my bags, it hides.
 2. **Starts empty.** On first use the panel shows only an **Add item** button at the top (plus a short "nothing tracked yet" hint).
 3. **Add an item.** Clicking **Add item** opens a second window where I:
-   - search for an item and see results with **icon + name**. Results come from items in my bags (filtered by name as I type). I can also shift-click an item link (from chat, the AH or a tooltip) into the search box, or type an item ID, to add items I don't own yet;
+   - search for an item and see results with **icon + name**. Results come from items in my bags and from the bundled item database (all consumables, reagents and trade goods in the game), filtered by name as I type. I can also shift-click an item link (from chat, the AH or a tooltip) into the search box, or type an item ID, for anything else;
    - pick one result;
    - set a **minimum amount** (default 1);
    - tick zero or more **lists** it belongs to. If I tick none, it goes in **General**. I create lists by typing a name, or by picking from presets: Forever's raids and the professions.
@@ -39,6 +39,7 @@ A lightweight addon for **World of Warcraft: Forever** (launched Nov 2026; clien
 - **TOC:** `BagCheck.toc` with `## Interface: 16001`.
 - **UI:** plain Lua-created frames (`CreateFrame` with `BackdropTemplate`, `ScrollBox`/`ScrollFrame` for lists). No XML unless needed. No external libraries (no Ace3) in V1.
 - **Persistence:** `## SavedVariablesPerCharacter: BagCheckDB`.
+- **Item database:** a second, load-on-demand addon, `BagCheck_Data` (`## LoadOnDemand: 1`, `## Dependencies: BagCheck`), defines the global `BagCheck_ItemDB`, a name → item ID table generated from the client's data files. Added by [SPEC-item-database.md](SPEC-item-database.md).
 - **Dev tooling (local only, not shipped):** LuaJIT, `busted` (unit tests), `luacheck` (lint).
 
 ### Key APIs (confirmed in-game 2026-12-12: client 1.60.1 build 71346, interface 16001, WOW_PROJECT_ID 18)
@@ -51,6 +52,8 @@ A lightweight addon for **World of Warcraft: Forever** (launched Nov 2026; clien
 | Count changes | `BAG_UPDATE_DELAYED` event |
 | Bag open/close | `hooksecurefunc` on `ToggleBackpack`, `ToggleBag`, `OpenAllBags`, `CloseAllBags`, `OpenBag`, `CloseBag`, `ToggleAllBags` (all fire on Forever, with or without Baganator). On the next frame, find a **visible** dock target: `ContainerFrameCombinedBags`, then `ContainerFrame1..N` (7 exist), then a Baganator/Bagnon inventory window (found by name with `EnumerateFrames`, cached, at most one scan per second). While the panel is shown, re-check 5×/s to catch Escape and re-flowing bags. |
 | Save | `ADDON_LOADED` (init DB), SavedVariables |
+| Item database | `C_AddOns.LoadAddOn("BagCheck_Data")` on first name lookup; `C_AddOns.IsAddOnLoaded` to check (confirmed in-game 2026-12-13) |
+| Name → ID lookup order | bags → `BagCheck_ItemDB` → client cache (`C_Item.GetItemInfoInstant` / `GetItemInfo`) for items newer than the database |
 
 All of the above were present in the `/rr probe` run; the Classic globals `GetItemCount`/`GetItemInfo` are gone, as expected. Live check: `C_Item.GetItemCount(6948)` returned 1 and `GetItemIconByID` returned 134414. Baganator's backpack window on Forever is `Baganator_SingleViewBackpackViewFrameblizzard` (the suffix is the skin name); docking to it is confirmed in-game. The Bagnon window name is a pattern guess (`^Bagnon` + "inventory"), not yet verified.
 
@@ -98,6 +101,12 @@ ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/BagChec
 /bc probe frames       -- list visible Baganator/Bagnon windows (dev)
 ```
 
+```bash
+# Regenerate the item database after a game patch (see tools/itemdb/README.md)
+tools/itemdb/setup.sh      # once
+tools/itemdb/generate.sh
+```
+
 ## Project Structure
 
 ```
@@ -109,13 +118,19 @@ BagCheck/
     Status.lua          → count → status/colour logic (pure)
     BagHook.lua         → bag open/close detection and dock-target choice
     ChecklistFrame.lua  → bag-docked panel
-    ItemCache.lua       → async name/icon lookup wrapper
-    Search.lua          → search sources + filtering (pure filter + thin WoW adapter)
-    AddFrame.lua        → "Add item" window
+    Rows.lua            → sections → display rows (pure)
+    ItemDB.lua          → name lookup + search over the bundled database (pure) and on-demand loading
+    ItemCache.lua       → names, icons, counts, async load, name → ID lookup order
+    Commands.lua        → /bc add, /bc remove (parsing is pure)
+    Search.lua          → bag-scan search source for the Add window (planned)
+    AddFrame.lua        → "Add item" window (planned)
     Probe.lua           → dev diagnostics (/bc probe)
   spec/                 → busted tests with a small WoW API stub
-  SPEC.md
-  README.md
+BagCheck_Data/          → second addon folder (linked into AddOns separately)
+  BagCheck_Data.toc     → LoadOnDemand, depends on BagCheck
+  ItemDB.lua            → GENERATED name → ID table (BagCheck_ItemDB)
+tools/itemdb/           → dev-only generator (not shipped); see its README
+SPEC.md, SPEC-item-database.md, tasks/
 ```
 
 ## Code Style
@@ -175,7 +190,8 @@ end
 - Bank / reagent-bank / alt counts — V1 is "what's in my bags now".
 - Buff/aura checking (is the flask *active*?) — different problem, and aura data may be restricted in combat on Forever.
 - Docking to bag addons other than Baganator and Bagnon; the `/bc` floating panel covers them for V1.
-- Bundled database of all Forever items — large, needs maintenance per patch.
+- Item database coverage beyond consumables, reagents and trade goods (gear, recipes, quest items). Ask first.
+- Localised item names (the database is enUS only).
 - Sharing lists / group-wide checks of other players.
 - Per-list minimums (one min per item in V1).
 - Shopping list / auction house integration.
@@ -191,7 +207,7 @@ end
 
 ## Decisions (resolved 2026-12-12)
 
-- Search: bag contents + shift-clicked item links + item IDs.
+- Search: bag contents + bundled item database (classes 0/5/7, generated from the client) + shift-clicked item links + item IDs. (Database added 2026-12-13.)
 - Sections are user-named lists, with raid and profession presets to pick from; nothing is pre-created.
 - Green at count ≥ min; minimum only, no maximum.
 - Edit and remove via right-click.
