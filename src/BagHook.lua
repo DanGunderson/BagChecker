@@ -92,25 +92,23 @@ local function GetFrames()
     return _G.ContainerFrameCombinedBags, individualFrames
 end
 
--- Pure: walk frames with an EnumerateFrames-style iterator and collect bag
--- addon windows. Forbidden (protected) frames are skipped before any other
--- method is called on them: touching them throws a taint error.
-function BagHook.CollectAddonFrames(enumerate)
+-- Pure: collect bag addon windows from a table of globals (_G in WoW).
+-- Named frames are globals, so matching on the global name means we never
+-- call a method on any other addon's frame: some (e.g. XPerl's) throw a
+-- taint error even for GetName or IsForbidden.
+function BagHook.CollectAddonFrames(globals)
     local found = {}
-    local frame = enumerate()
-    while frame do
-        local forbidden = frame.IsForbidden and frame:IsForbidden()
-        if not forbidden and frame.GetName then
-            if BagHook.IsAddonBagName(frame:GetName()) then
-                found[#found + 1] = frame
-            end
+    for name, value in pairs(globals) do
+        if type(name) == "string" and BagHook.IsAddonBagName(name) and type(value) == "table"
+            and type(value.GetObjectType) == "function"
+            and not (value.IsForbidden and value:IsForbidden()) then
+            found[#found + 1] = value
         end
-        frame = enumerate(frame)
     end
     return found
 end
 
--- Pure: only walk every frame when a bag addon is loaded and we haven't
+-- Pure: only scan the globals when a bag addon is loaded and we haven't
 -- found its windows yet. Without this, every bag close would trigger a scan.
 function BagHook.ShouldScan(cachedCount, bagAddonLoaded)
     return bagAddonLoaded and cachedCount == 0
@@ -132,7 +130,7 @@ local function IsBagAddonLoaded()
 end
 
 -- Bag addons create their windows lazily, so scan for them on demand and
--- cache what we find. Scans are throttled; EnumerateFrames walks every frame.
+-- cache what we find. Scans are throttled; they walk every global.
 local addonFrames = {}
 local lastScan = -math.huge
 
@@ -142,7 +140,7 @@ local function ScanAddonFrames()
         return
     end
     lastScan = now
-    addonFrames = BagHook.CollectAddonFrames(EnumerateFrames)
+    addonFrames = BagHook.CollectAddonFrames(_G)
 end
 
 function BagHook.FindOpenBag(allowScan)

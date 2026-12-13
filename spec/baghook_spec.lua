@@ -104,45 +104,44 @@ describe("BagHook", function()
     end)
 
     describe("CollectAddonFrames", function()
-        -- EnumerateFrames-style iterator over a list of fake frames.
-        local function enumerator(list)
-            local index = {}
-            for i, f in ipairs(list) do
-                index[f] = i
-            end
-            return function(prev)
-                return list[prev and (index[prev] + 1) or 1]
-            end
+        local function frame()
+            return { GetObjectType = function() return "Frame" end, IsForbidden = function() return false end }
         end
 
-        local function named(name)
-            return { GetName = function() return name end, IsForbidden = function() return false end }
+        -- Like XPerl's frame: any method call throws, even IsForbidden.
+        local function untouchable()
+            return setmetatable({}, { __index = function() error("Attempt to access forbidden object") end })
         end
 
-        -- Like a protected frame: any method other than IsForbidden errors.
-        local forbidden = {
-            IsForbidden = function() return true end,
-            GetName = function() error("Attempt to access forbidden object") end,
-        }
-
-        it("collects frames whose names match a bag addon window", function()
-            local window = named("Baganator_SingleViewBackpackViewFrameblizzard")
-            local found = BagHook.CollectAddonFrames(enumerator({ named("PlayerFrame"), window, named("Minimap") }))
+        it("finds bag addon windows by their global names", function()
+            local window = frame()
+            local found = BagHook.CollectAddonFrames({
+                Baganator_SingleViewBackpackViewFrameblizzard = window,
+                PlayerFrame = frame(),
+            })
             assert.are.same({ window }, found)
         end)
 
-        it("skips forbidden frames without touching them", function()
-            local window = named("BagnonInventoryFrame1")
+        it("never touches globals whose names don't match", function()
             local found
             assert.has_no.errors(function()
-                found = BagHook.CollectAddonFrames(enumerator({ forbidden, window }))
+                found = BagHook.CollectAddonFrames({ XPerl_Globals = untouchable(), BagnonInventoryFrame1 = frame() })
             end)
-            assert.are.same({ window }, found)
+            assert.are.equal(1, #found)
         end)
 
-        it("skips frames that have no GetName method", function()
-            local found = BagHook.CollectAddonFrames(enumerator({ {}, named("ContainerFrame1") }))
+        it("ignores matching names that aren't frames", function()
+            local found = BagHook.CollectAddonFrames({
+                BagnonInventorySettings = { enabled = true },
+                Baganator_BackpackLabel = "text",
+            })
             assert.are.same({}, found)
+        end)
+
+        it("skips forbidden frames", function()
+            local forbidden = frame()
+            forbidden.IsForbidden = function() return true end
+            assert.are.same({}, BagHook.CollectAddonFrames({ BagnonInventoryFrame1 = forbidden }))
         end)
     end)
 

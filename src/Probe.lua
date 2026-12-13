@@ -165,35 +165,36 @@ local MAX_FRAME_LINES = 40
 function Probe.Frames()
     ns.Print("probe frames — Baganator loaded: " .. tostring(_G.Baganator ~= nil)
         .. ", Bagnon loaded: " .. tostring(_G.Bagnon ~= nil))
-    local shown, forbidden = 0, 0
-    local frame = EnumerateFrames()
-    while frame do
-        -- Forbidden (protected) frames throw if touched; skip them first.
-        local isForbidden = frame.IsForbidden and frame:IsForbidden()
-        if isForbidden then
-            forbidden = forbidden + 1
-        end
-        local name = not isForbidden and frame.GetName and frame:GetName()
-        if name and frame:IsVisible() then
+    -- Look frames up by global name: walking all frames would touch other
+    -- addons' frames, and some throw taint errors for any method call.
+    local names = {}
+    for name, value in pairs(_G) do
+        if type(name) == "string" and type(value) == "table" and type(value.GetObjectType) == "function" then
             local lower = name:lower()
             if lower:find("baganator") or lower:find("bagnon") then
-                shown = shown + 1
-                if shown <= MAX_FRAME_LINES then
-                    local parent = frame:GetParent()
-                    local parentName = parent and not (parent.IsForbidden and parent:IsForbidden())
-                        and parent:GetName() or nil
-                    print(("  %s  %dx%d  parent=%s  match=%s"):format(
-                        name, math.floor(frame:GetWidth() or 0), math.floor(frame:GetHeight() or 0),
-                        tostring(parentName), tostring(ns.BagHook.IsAddonBagName(name))))
-                end
+                names[#names + 1] = name
             end
         end
-        frame = EnumerateFrames(frame)
+    end
+    table.sort(names)
+    local shown = 0
+    for _, name in ipairs(names) do
+        local frame = _G[name]
+        if not (frame.IsForbidden and frame:IsForbidden()) and frame.IsVisible and frame:IsVisible() then
+            shown = shown + 1
+            if shown <= MAX_FRAME_LINES then
+                local parent = frame:GetParent()
+                local ok, parentName = pcall(function() return parent and parent:GetName() end)
+                print(("  %s  %dx%d  parent=%s  match=%s"):format(
+                    name, math.floor(frame:GetWidth() or 0), math.floor(frame:GetHeight() or 0),
+                    tostring(ok and parentName or "?"), tostring(ns.BagHook.IsAddonBagName(name))))
+            end
+        end
     end
     if shown > MAX_FRAME_LINES then
         print(("  ...and %d more"):format(shown - MAX_FRAME_LINES))
     end
-    print(("  %d visible Baganator/Bagnon frames (%d forbidden frames skipped)"):format(shown, forbidden))
+    print(("  %d visible Baganator/Bagnon frames"):format(shown))
     local target = ns.BagHook.FindOpenBag(true)
     print("  BagCheck would dock to: " .. tostring(target and target:GetName()))
 end

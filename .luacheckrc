@@ -20,7 +20,6 @@ read_globals = {
     "C_Item",
     "C_Timer",
     "CreateFrame",
-    "EnumerateFrames",
     "GameTooltip",
     "GetBuildInfo",
     "GetScreenWidth",
