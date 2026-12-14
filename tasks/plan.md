@@ -90,7 +90,7 @@ M2 and M3 both depend only on M1; M4 builds on M3. They share `ChecklistFrame.lu
 - [ ] Spec manual checks 9–12 pass in-game
 
 ### Phase 4: Release
-- [ ] Task 9: README, probe, packaging (git and GitHub already done). Publishing only with your approval.
+- [x] Task 9: README, probe, packaging (git and GitHub already done). Publishing only with your approval.
 
 ### Checkpoint D: Complete
 - [ ] Spec success criteria 1–10 met

@@ -466,7 +466,7 @@ Commands used below:
 
 ## Phase 4: Release
 
-### - [ ] Task 9: README, probe, packaging (refreshed 2026-12-13)
+### - [x] Task 9: README, probe, packaging (refreshed 2026-12-13)
 
 **Description:** Git, GitHub and the full manual pass are already done (Checkpoint C). What's left:
 - `README.md`: what BagCheck does, installing both folders (`BagCheck`, `BagCheck_Data`), slash commands, known limits (bags only, enUS names, database covers consumables/reagents/trade goods, a Baganator skin change needs `/reload`).
@@ -483,7 +483,7 @@ Commands used below:
 - [x] Tests and lint green (144 tests)
 - [x] Manual check: install from the zip; spec manual checks 1–12 (passed 2026-12-14)
 
-*Status 2026-12-14: README, `.pkgmeta` and `tools/package.sh` done; the zip holds only the two addon folders and installed cleanly in-game (macOS Finder wraps multi-folder zips in an extra folder; the README says to move both out). Version set to 1.0.0 in both `.toc` files. Left: the `v1.0.0` tag, only with your approval, as is any publishing.*
+*Status 2026-12-14: README, `.pkgmeta` and `tools/package.sh` done; the zip holds only the two addon folders and installed cleanly in-game (macOS Finder wraps multi-folder zips in an extra folder; the README says to move both out). Version 1.0.0, tagged `v1.0.0` on 17ed03c and pushed (no release workflow, so nothing published). Publishing (CurseForge, Wago, GitHub release) only with your approval.*
 
 **Dependencies:** Checkpoint E
 
