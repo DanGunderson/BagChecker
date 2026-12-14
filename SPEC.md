@@ -241,6 +241,7 @@ end
 - (2026-12-13) The panel can be dragged anywhere and keeps that spot (still tied to bags opening and closing); **Dock to bags** / `/bc reset` re-docks. Hidden state and position are per character, like the lists.
 - (2026-12-14) A bare `/bc` lists the commands, so players can find them; the panel toggle moved to `/bc toggle` (short form `/bc t`), with `/bc show` and `/bc hide` added.
 - (2026-12-14) At login (and after `/reload`) BagCheck prints one chat line: *BagCheck v<version> loaded. Type /bc for commands.* No option to turn it off for now.
+- (2026-12-14) Licence changed from AGPL v3 to GPL v3 before first publishing: AGPL's network clause doesn't apply to a client addon, and GPL v3 is the common copyleft choice for addons. Copyright line names DanGunderson.
 
 ## Assumptions (surfaced)
 

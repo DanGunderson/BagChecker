@@ -68,4 +68,6 @@ BagCheck docks to the Blizzard bags (combined or separate) and to **Baganator** 
 
 ## License
 
-[GNU Affero General Public License v3.0](LICENSE).
+Copyright (C) 2026 DanGunderson
+
+BagCheck is free software under the [GNU General Public License v3.0](LICENSE). You may use, change and share it; if you share a changed version, it must stay under the same licence.
