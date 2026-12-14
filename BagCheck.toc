@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: BagCheck
 ## Notes: Item checklist docked to your bags: track how many of each item you carry.
-## Version: 0.1.0
+## Version: 1.0.0
 ## SavedVariablesPerCharacter: BagCheckDB
 
 src\Core.lua
