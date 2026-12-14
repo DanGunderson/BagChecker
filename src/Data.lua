@@ -182,22 +182,37 @@ local function OnlyKey(set, key)
     return set[key] == true and next(set, key) == nil and next(set) == key
 end
 
+local function IsGeneral(name)
+    return type(name) == "string" and name:lower() == Data.GENERAL:lower()
+end
+
 -- Item IDs whose only list is this one (sorted). Deleting the list would
--- leave them in General, or remove them.
+-- leave them in General, or remove them. For General: the items with no list.
 function Data.ItemsOnlyIn(name)
     local ids = {}
-    local index = type(name) == "string" and IndexOfList(name)
-    if not index then
+    local general = IsGeneral(name)
+    local index = not general and type(name) == "string" and IndexOfList(name)
+    if not general and not index then
         return ids
     end
-    local list = db.lists[index]
+    local list = index and db.lists[index]
     for id, item in pairs(db.items) do
-        if OnlyKey(item.lists, list) then
+        if (general and next(item.lists) == nil) or (list and OnlyKey(item.lists, list)) then
             ids[#ids + 1] = id
         end
     end
     table.sort(ids)
     return ids
+end
+
+-- General isn't a stored list, just the items with no list: "deleting" it
+-- stops tracking them. Returns how many were removed.
+function Data.ClearGeneral()
+    local ids = Data.ItemsOnlyIn(Data.GENERAL)
+    for _, id in ipairs(ids) do
+        db.items[id] = nil
+    end
+    return #ids
 end
 
 -- Deletes a list and takes it off every item. Items left with no list go to

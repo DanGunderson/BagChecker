@@ -30,6 +30,16 @@ describe("ListMenu", function()
         assert.is_table(_G.StaticPopupDialogs.BAGCHECKER_RENAME_LIST)
         assert.is_table(_G.StaticPopupDialogs.BAGCHECKER_DELETE_LIST)
         assert.is_table(_G.StaticPopupDialogs.BAGCHECKER_DELETE_LIST_ITEMS)
+        assert.is_table(_G.StaticPopupDialogs.BAGCHECKER_DELETE_GENERAL)
+    end)
+
+    it("words the General popup as a question, with Remove and Cancel", function()
+        local general = _G.StaticPopupDialogs.BAGCHECKER_DELETE_GENERAL
+        assert.are.equal('Are you sure you want to delete the "General" list?\n\nDETAIL\n\n'
+            .. "These items will no longer be tracked.", general.text:format("General", "DETAIL"))
+        assert.are.equal("Remove items and list", general.button1)
+        assert.are.equal("Cancel", general.button2)
+        assert.is_nil(general.button3)
     end)
 
     it("words the Delete popups as a question naming the list", function()
@@ -99,6 +109,13 @@ describe("ListMenu", function()
             assert.are.equal(1, loading)
         end)
 
+        it("names General's items (the ones with no list)", function()
+            Data.AddItem(13444, 1, {})
+            Data.AddItem(13452, 1, { Alchemy = true })
+            assert.are.same({ "items", "1 item is only in this list:\n\nMajor Mana Potion", 0 },
+                { ns.ListMenu.DeletePrompt("General") })
+        end)
+
         it("shows at most ten names, then how many more", function()
             for id = 1, 12 do
                 Data.AddItem(id, 1, { Alchemy = true })
@@ -130,6 +147,22 @@ describe("ListMenu", function()
             assert.is_true(ns.ListMenu.Delete("Alchemy", true))
             assert.is_nil(Data.GetItem(1))
             assert.are.equal("Deleted the list Alchemy and stopped tracking 2 items.", printed[1])
+        end)
+
+        it("deletes General by removing its items", function()
+            Data.AddItem(1, 1, {})
+            Data.AddItem(2, 1, { Alchemy = true })
+            assert.is_true(ns.ListMenu.Delete("General", true))
+            assert.is_nil(Data.GetItem(1))
+            assert.is_not_nil(Data.GetItem(2))
+            assert.are.equal("Deleted the list General and stopped tracking 1 item.", printed[1])
+            assert.are.same({ { old = "General" } }, changes)
+        end)
+
+        it("reports an empty General", function()
+            assert.is_false(ns.ListMenu.Delete("General", true))
+            assert.are.equal("General has no items.", printed[1])
+            assert.are.same({}, changes)
         end)
 
         it("reports a list that no longer exists", function()

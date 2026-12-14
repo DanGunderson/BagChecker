@@ -493,6 +493,24 @@ Commands used below:
 
 ---
 
+### - [x] Task M10: Delete General
+
+**Description:** General had no menu, so there was no quick way to clear many items with no list. Its header now has a right-click menu with only **Delete**. The popup names its items like other lists (up to 10, then "...and N more") and offers **Remove items and list** or **Cancel**. General is still derived (items with no list), so deleting it stops tracking those items; the saved-data shape doesn't change. `Data.ItemsOnlyIn("General")` returns the items with no list; new `Data.ClearGeneral()`; popup `BAGCHECKER_DELETE_GENERAL`.
+
+**Acceptance criteria:**
+- [x] Right-clicking the General header offers Delete (no Rename), and its tooltip says so
+- [x] Remove items and list stops tracking only the items with no list; Cancel or Escape changes nothing
+
+**Verification:**
+- [x] Tests and lint green (151 tests)
+- [x] Manual check: in-game
+
+**Dependencies:** none · **Files:** `src/Data.lua`, `src/ListMenu.lua`, `src/ChecklistFrame.lua`, specs · **Scope:** S
+
+*Status 2026-12-14: code done; in-game checks 1–4 passed.*
+
+---
+
 ### Checkpoint E: Modifications complete
 - [x] Spec manual checks 9–12 pass in-game (run in M2–M4)
 - [x] Tests and lint green (128 tests)

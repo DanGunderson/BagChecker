@@ -159,7 +159,7 @@ end
 local headerPool, itemPool = {}, {}
 
 -- Section headers are buttons so a list can be right-clicked (Rename /
--- Delete). General's header has no menu.
+-- Delete). General's menu has only Delete.
 local function Header_OnClick(self, button)
     if button == "RightButton" then
         ns.ListMenu.Open(self, self.listName)
@@ -167,12 +167,12 @@ local function Header_OnClick(self, button)
 end
 
 local function Header_OnEnter(self)
-    if self.listName ~= ns.Data.GENERAL then
-        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText(self.listName)
-        GameTooltip:AddLine("Right-click to rename or delete", 0.8, 0.8, 0.8)
-        GameTooltip:Show()
-    end
+    local general = self.listName == ns.Data.GENERAL
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:SetText(self.listName)
+    GameTooltip:AddLine(general and "Right-click to delete" or "Right-click to rename or delete",
+        0.8, 0.8, 0.8)
+    GameTooltip:Show()
 end
 
 local function GetHeader(i)

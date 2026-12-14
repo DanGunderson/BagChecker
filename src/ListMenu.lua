@@ -1,5 +1,6 @@
 -- Right-click Rename / Delete for a list, from a checklist section header
--- or a list name in the Add window. General has no menu.
+-- or a list name in the Add window. General (the items with no list) can
+-- only be deleted, which stops tracking its items.
 local _, ns = ...
 
 local ListMenu = {}
@@ -76,7 +77,26 @@ function ListMenu.DeletePrompt(name)
     return "items", heading .. "\n\n" .. table.concat(shown, "\n"), loading
 end
 
+local function IsGeneral(name)
+    return name:lower() == ns.Data.GENERAL:lower()
+end
+
+local function DeleteGeneral()
+    local count = ns.Data.ClearGeneral()
+    if count == 0 then
+        ns.Print(("%s has no items."):format(ns.Data.GENERAL))
+        return false
+    end
+    ns.Print(("Deleted the list %s and stopped tracking %s."):format(ns.Data.GENERAL,
+        count == 1 and "1 item" or (count .. " items")))
+    Changed(ns.Data.GENERAL, nil)
+    return true
+end
+
 function ListMenu.Delete(name, removeItems)
+    if IsGeneral(name) then
+        return DeleteGeneral()
+    end
     local count = #ns.Data.ItemsOnlyIn(name)
     if not ns.Data.DeleteList(name, removeItems) then
         ns.Print("That list no longer exists.")
@@ -166,9 +186,28 @@ StaticPopupDialogs["BAGCHECKER_DELETE_LIST_ITEMS"] = {
     preferredIndex = 3,
 }
 
+-- General has nowhere to move its items, so its only choice is removing them.
+StaticPopupDialogs["BAGCHECKER_DELETE_GENERAL"] = {
+    text = 'Are you sure you want to delete the "%s" list?\n\n%s\n\n'
+        .. "These items will no longer be tracked.",
+    button1 = "Remove items and list",
+    button2 = "Cancel",
+    OnAccept = function(self, data)
+        ListMenu.Delete(data or self.data, true)
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3,
+}
+
 local function ShowDelete(name)
     local kind, detail = ListMenu.DeletePrompt(name)
-    if kind == "plain" then
+    if IsGeneral(name) then
+        if kind == "items" then
+            StaticPopup_Show("BAGCHECKER_DELETE_GENERAL", name, detail, name)
+        end
+    elseif kind == "plain" then
         StaticPopup_Show("BAGCHECKER_DELETE_LIST", name, nil, name)
     else
         StaticPopup_Show("BAGCHECKER_DELETE_LIST_ITEMS", name, detail, name)
@@ -213,9 +252,15 @@ local function AskDelete(name)
     end)
 end
 
--- Opens the menu for a list, below anchor. Does nothing for General.
+-- Opens the menu for a list, below anchor. General can't be renamed.
 function ListMenu.Open(anchor, name)
-    if not name or name:lower() == ns.Data.GENERAL:lower() then
+    if not name then
+        return
+    end
+    if IsGeneral(name) then
+        ns.Menu.Show(anchor, ns.Data.GENERAL, {
+            { text = "Delete", onClick = function() AskDelete(ns.Data.GENERAL) end },
+        })
         return
     end
     ns.Menu.Show(anchor, name, {
