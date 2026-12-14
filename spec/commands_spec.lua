@@ -92,3 +92,17 @@ describe("Commands.ParseAdd", function()
         assert.is_nil((Commands.ParseAdd("potion 5")))  -- no resolver: names can't be looked up
     end)
 end)
+
+describe("/bc reset", function()
+    it("clears the saved spot and docks the panel again", function()
+        local calls = {}
+        local ns = {
+            commands = {},
+            Print = function() end,
+            Checklist = { ResetPosition = function() calls[#calls + 1] = "reset" end },
+        }
+        LoadAddonFile("src/Commands.lua", ns)
+        ns.commands.reset("")
+        assert.are.same({ "reset" }, calls)
+    end)
+end)

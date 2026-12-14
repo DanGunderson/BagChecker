@@ -89,7 +89,7 @@ function Data.Init(saved)
         saved.panel = {}
     end
     saved.panel.hidden = saved.panel.hidden == true
-    if type(saved.panel.pos) ~= "table" then
+    if not Data.IsValidPos(saved.panel.pos) then
         saved.panel.pos = nil
     end
     db = saved
@@ -232,8 +232,24 @@ function Data.SetPanelHidden(hidden)
     db.panel.hidden = hidden == true
 end
 
+local function IsFiniteNumber(n)
+    return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge
+end
+
+-- A saved spot: { point, relativePoint, x, y } on UIParent.
+function Data.IsValidPos(pos)
+    return type(pos) == "table" and type(pos[1]) == "string" and type(pos[2]) == "string"
+        and IsFiniteNumber(pos[3]) and IsFiniteNumber(pos[4])
+end
+
+-- Saves the panel's spot, or clears it with nil. Returns false, changing
+-- nothing, for a malformed spot.
 function Data.SetPanelPos(pos)
+    if pos ~= nil and not Data.IsValidPos(pos) then
+        return false
+    end
     db.panel.pos = pos and CopyArray(pos) or nil
+    return true
 end
 
 -- Returns the canonical list name, or nil plus a reason.

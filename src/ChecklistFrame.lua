@@ -27,7 +27,8 @@ local BACKDROP = {
 }
 
 local standalone = false
-local dockedTo, dockedFlipped
+local dockedTo, dockedFlipped       -- what the tab (and a docked panel) hang on
+local panelAnchor, panelFlipped     -- the bag frame, "saved", or nil (not placed)
 
 local function OnAddClicked()
     if ns.AddFrame and ns.AddFrame.Open then
@@ -86,8 +87,34 @@ function Checklist.Create()
     f.content:SetSize(LIST_WIDTH, 1)
     f.scroll:SetScrollChild(f.content)
 
-    f:SetScript("OnDragStart", f.StartMoving)
-    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    -- Title bar: drag to move (the spot is remembered), right-click for
+    -- Dock to bags. Stops short of the X button.
+    f.titleBar = CreateFrame("Button", nil, f)
+    f.titleBar:SetPoint("TOPLEFT", 4, -4)
+    f.titleBar:SetPoint("TOPRIGHT", -30, -4)
+    f.titleBar:SetHeight(24)
+    f.titleBar:RegisterForDrag("LeftButton")
+    f.titleBar:RegisterForClicks("RightButtonUp")
+    f.titleBar:SetScript("OnDragStart", function()
+        ns.Menu.Hide()
+        f:StartMoving()
+    end)
+    f.titleBar:SetScript("OnDragStop", function()
+        f:StopMovingOrSizing()
+        Checklist.SavePosition()
+    end)
+    f.titleBar:SetScript("OnClick", function(self)
+        ns.Menu.Show(self, "BagCheck", {
+            { text = "Dock to bags", onClick = Checklist.ResetPosition },
+        })
+    end)
+    f.titleBar:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("BagCheck")
+        GameTooltip:AddLine("Drag to move. Right-click to dock to bags.", 0.8, 0.8, 0.8)
+        GameTooltip:Show()
+    end)
+    f.titleBar:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     Checklist.frame = f
     Checklist.tab = Checklist.CreateTab()
@@ -289,12 +316,39 @@ function Checklist.Refresh()
     end
 end
 
-local function SetStandaloneChrome(on)
+local function ApplySavedPos(pos)
     local f = Checklist.frame
-    if on then
-        f:RegisterForDrag("LeftButton")
+    f:ClearAllPoints()
+    f:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
+    panelAnchor = "saved"
+end
+
+-- After a drag: remember the spot as the panel's top-left on UIParent, and
+-- re-anchor there so it no longer hangs on the bag frame.
+function Checklist.SavePosition()
+    local f = Checklist.frame
+    local left, top = f:GetLeft(), f:GetTop()
+    if not left or not top then
+        return
+    end
+    local pos = { "TOPLEFT", "BOTTOMLEFT", left, top }
+    if ns.Data.SetPanelPos(pos) then
+        ApplySavedPos(pos)
+    end
+    -- We save the spot ourselves; keep the client's layout cache out of it.
+    f:SetUserPlaced(false)
+end
+
+-- Dock to bags / /bc reset: forget the saved spot.
+function Checklist.ResetPosition()
+    ns.Data.SetPanelPos(nil)
+    panelAnchor = nil
+    if standalone then
+        local f = Checklist.frame
+        f:ClearAllPoints()
+        f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     else
-        f:RegisterForDrag()
+        ns.BagHook.Update()
     end
 end
 
@@ -304,20 +358,33 @@ function Checklist.DockTo(target)
         return
     end
     local f, tab = Checklist.frame, Checklist.tab
+    local panel = ns.Data.GetPanel()
     local flip = ns.BagHook.ShouldFlip(target:GetLeft() or 0, WIDTH + GAP)
+    -- The tab always sits beside the bags.
     if target ~= dockedTo or flip ~= dockedFlipped then
-        f:ClearAllPoints()
         tab:ClearAllPoints()
         if flip then
-            f:SetPoint("TOPLEFT", target, "TOPRIGHT", GAP, 0)
             tab:SetPoint("TOPLEFT", target, "TOPRIGHT", GAP, 0)
         else
-            f:SetPoint("TOPRIGHT", target, "TOPLEFT", -GAP, 0)
             tab:SetPoint("TOPRIGHT", target, "TOPLEFT", -GAP, 0)
         end
         dockedTo, dockedFlipped = target, flip
     end
-    if ns.Data.GetPanel().hidden then
+    -- The panel goes to its saved spot if it has one, else beside the bags.
+    if panel.pos then
+        if panelAnchor ~= "saved" then
+            ApplySavedPos(panel.pos)
+        end
+    elseif panelAnchor ~= target or panelFlipped ~= flip then
+        f:ClearAllPoints()
+        if flip then
+            f:SetPoint("TOPLEFT", target, "TOPRIGHT", GAP, 0)
+        else
+            f:SetPoint("TOPRIGHT", target, "TOPLEFT", -GAP, 0)
+        end
+        panelAnchor, panelFlipped = target, flip
+    end
+    if panel.hidden then
         if f:IsShown() then
             ns.Menu.Hide()
             f:Hide()
@@ -343,27 +410,30 @@ function Checklist.OnBagsClosed()
     Checklist.tab:Hide()
     if not standalone then
         Checklist.frame:Hide()
-        dockedTo = nil
+        dockedTo, panelAnchor = nil, nil
     end
 end
 
 function Checklist.ShowStandalone()
     local f = Checklist.frame
     standalone = true
-    dockedTo = nil
+    dockedTo, panelAnchor = nil, nil
     Checklist.tab:Hide()
-    SetStandaloneChrome(true)
-    f:ClearAllPoints()
-    f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    local pos = ns.Data.GetPanel().pos
+    if pos then
+        ApplySavedPos(pos)
+    else
+        f:ClearAllPoints()
+        f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    end
     Checklist.Refresh()
     f:Show()
 end
 
 function Checklist.HideStandalone()
     standalone = false
-    SetStandaloneChrome(false)
     Checklist.frame:Hide()
-    dockedTo = nil
+    dockedTo, panelAnchor = nil, nil
     ns.BagHook.Update()   -- re-dock if bags are still open
 end
 

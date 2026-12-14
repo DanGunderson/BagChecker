@@ -346,5 +346,21 @@ describe("Data", function()
             Data.GetPanel().pos[3] = 999
             assert.are.equal(0, Data.GetPanel().pos[3])
         end)
+
+        it("refuses a malformed position and keeps the old one", function()
+            Data.SetPanelPos({ "TOPLEFT", "BOTTOMLEFT", 10, 20 })
+            assert.is_false(Data.SetPanelPos({ "TOPLEFT", "BOTTOMLEFT", "x", 20 }))
+            assert.is_false(Data.SetPanelPos({ "TOPLEFT", nil, 10, 20 }))
+            assert.is_false(Data.SetPanelPos({ "TOPLEFT", "BOTTOMLEFT", 0 / 0, 20 }))
+            assert.is_false(Data.SetPanelPos({ "TOPLEFT", "BOTTOMLEFT", math.huge, 20 }))
+            assert.are.same({ "TOPLEFT", "BOTTOMLEFT", 10, 20 }, Data.GetPanel().pos)
+        end)
+
+        it("drops a malformed saved position on load", function()
+            local db = Data.Init({ version = 1, lists = {}, items = {},
+                panel = { hidden = true, pos = { "TOPLEFT", 5 } } })
+            assert.is_nil(db.panel.pos)
+            assert.is_true(db.panel.hidden)
+        end)
     end)
 end)

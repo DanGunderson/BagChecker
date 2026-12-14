@@ -140,3 +140,8 @@ ns.commands.remove = function(text)
         ns.Print("usage: /bc remove <itemID> (item must be tracked)")
     end
 end
+
+ns.commands.reset = function()
+    ns.Checklist.ResetPosition()
+    ns.Print("checklist docked to your bags again.")
+end

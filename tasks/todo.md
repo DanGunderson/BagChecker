@@ -387,25 +387,27 @@ Commands used below:
 
 ---
 
-### - [ ] Task M4: Movable panel with a remembered position
+### - [x] Task M4: Movable panel with a remembered position
 
 **Description:** Dragging the panel's title bar moves it and saves `panel.pos` (point, relative point, x, y on UIParent). With `pos` set, bags opening show the panel at that spot instead of docking (the tab from M3 still anchors to the bags). Right-clicking the title bar offers **Dock to bags**; `/bc reset` does the same. The floating `/bc` panel uses the saved spot if there is one.
 
 **Acceptance criteria:**
-- [ ] Drag → panel reopens at that spot with the bags, across `/reload`
-- [ ] Dock to bags / `/bc reset` re-docks and clears the saved spot
-- [ ] Position is clamped to the screen
+- [x] Drag → panel reopens at that spot with the bags, across `/reload`
+- [x] Dock to bags / `/bc reset` re-docks and clears the saved spot
+- [x] Position is clamped to the screen
 
 **Verification:**
-- [ ] Manual check: spec manual check 12
+- [x] Manual check: spec manual check 12
 
-**Dependencies:** M3 · **Files:** `src/ChecklistFrame.lua`, `src/Commands.lua` or `src/Core.lua` · **Scope:** S
+**Dependencies:** M3 · **Files:** `src/ChecklistFrame.lua`, `src/Commands.lua`, `src/Data.lua` (position check), `spec/data_spec.lua`, `spec/commands_spec.lua` · **Scope:** S
+
+*Done 2026-12-14: 128 tests pass, lint clean; in-game check 12 passes (all 9 steps, incl. Baganator and combat).*
 
 ---
 
 ### Checkpoint E: Modifications complete
-- [ ] Spec manual checks 9–12 pass in-game
-- [ ] Tests and lint green
+- [x] Spec manual checks 9–12 pass in-game (run in M2–M4)
+- [x] Tests and lint green (128 tests)
 - [ ] Human review
 
 ---
