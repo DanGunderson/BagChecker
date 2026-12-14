@@ -9,10 +9,10 @@ local AddFrame = {}
 ns.AddFrame = AddFrame
 
 local WIDTH = 300
-local HEIGHT = 560
+local HEIGHT = 572
 local PADDING = 12
 local INNER_WIDTH = WIDTH - PADDING * 2
-local LIST_TOP = 78             -- title + search box + hint
+local LIST_TOP = 90             -- title + search box + hint (up to two lines)
 local RESULTS_HEIGHT = 180
 local ROW_HEIGHT = 20
 local ICON_SIZE = 16
@@ -436,6 +436,11 @@ local function Create()
 
     f.hint = Label(f, "Type a name, shift-click an item, or enter an item ID.", "GameFontDisableSmall")
     f.hint:SetPoint("TOPLEFT", f.search, "BOTTOMLEFT", -6, -4)
+    -- Long hints ("Added <name>. Pick another item…") wrap inside the window.
+    f.hint:SetWidth(INNER_WIDTH)
+    f.hint:SetJustifyH("LEFT")
+    f.hint:SetWordWrap(true)
+    f.hint:SetMaxLines(2)
 
     f.scroll, f.content = MakeScroll(f, INNER_WIDTH, RESULTS_HEIGHT)
     f.scroll:SetPoint("TOPLEFT", PADDING, -LIST_TOP)
