@@ -77,7 +77,20 @@ function BagHook.ShouldFlip(targetLeft, panelWidth)
     return targetLeft - panelWidth < 0
 end
 
--- Pure: what /bc does. A floating panel closes first ("unfloat"); with
+-- Pure: what /bc show (show = true) and /bc hide do. Both set the
+-- remembered hidden flag. Show also floats the panel when bags are closed;
+-- hide also closes a floating panel.
+function BagHook.ShowHidePlan(show, standalone, bagsOpen)
+    local float
+    if show and not standalone and not bagsOpen then
+        float = "open"
+    elseif not show and standalone then
+        float = "close"
+    end
+    return { hidden = not show, float = float }
+end
+
+-- Pure: what /bc toggle does. A floating panel closes first ("unfloat"); with
 -- bags open it hides or shows the docked panel; with bags closed it floats
 -- the panel (for setups whose bags we can't see).
 function BagHook.ToggleAction(standalone, bagsOpen, hidden)

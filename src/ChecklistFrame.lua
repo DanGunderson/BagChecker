@@ -1,5 +1,5 @@
 -- The checklist panel. Docks beside the open bags, or floats when toggled
--- with /bc (fallback for setups without Blizzard bags).
+-- with /bc toggle or /bc show (fallback for setups without Blizzard bags).
 local _, ns = ...
 
 local Checklist = {}
@@ -353,7 +353,8 @@ function Checklist.ResetPosition()
 end
 
 function Checklist.DockTo(target)
-    -- A panel the user floated with /bc stays put until they close it.
+    -- A panel the user floated with /bc toggle or /bc show stays put until
+    -- they close it.
     if standalone then
         return
     end
@@ -437,7 +438,7 @@ function Checklist.HideStandalone()
     ns.BagHook.Update()   -- re-dock if bags are still open
 end
 
--- /bc: see BagHook.ToggleAction.
+-- /bc toggle: see BagHook.ToggleAction.
 function Checklist.Toggle()
     local bagsOpen = ns.BagHook.FindOpenBag(true) ~= nil
     local action = ns.BagHook.ToggleAction(standalone, bagsOpen, ns.Data.GetPanel().hidden)
@@ -450,4 +451,26 @@ function Checklist.Toggle()
     else
         Checklist.ShowStandalone()
     end
+end
+
+-- /bc show and /bc hide: see BagHook.ShowHidePlan.
+local function ShowOrHide(show)
+    local bagsOpen = ns.BagHook.FindOpenBag(true) ~= nil
+    local plan = ns.BagHook.ShowHidePlan(show, standalone, bagsOpen)
+    ns.Data.SetPanelHidden(plan.hidden)
+    if plan.float == "open" then
+        Checklist.ShowStandalone()
+    elseif plan.float == "close" then
+        Checklist.HideStandalone()   -- re-checks the bags too
+    else
+        ns.BagHook.Update()
+    end
+end
+
+function Checklist.Show()
+    ShowOrHide(true)
+end
+
+function Checklist.Hide()
+    ShowOrHide(false)
 end

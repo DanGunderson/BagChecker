@@ -405,6 +405,24 @@ Commands used below:
 
 ---
 
+### - [x] Task M5: `/bc` shows help; `/bc toggle` (`/bc t`), `/bc show`, `/bc hide`
+
+**Description:** A bare `/bc` (or `/bc help`, or an unknown command) prints the player commands with one line each, in a fixed order, plus a tip about right-click menus. The old bare-`/bc` toggle moves to `/bc toggle`, with `/bc t` as a short form. `/bc show` clears `hidden` (bags closed: opens the floating panel); `/bc hide` sets `hidden` (and closes a floating panel). Dev-only `/bc probe` stays out of the help. Routing moves from `Core.lua` to `Commands.Run` so it can be tested.
+
+**Acceptance criteria:**
+- [x] `/bc` lists toggle, show, hide, add, remove, reset, help
+- [x] `/bc toggle` and `/bc t` behave as `/bc` did; `/bc show` and `/bc hide` each do one half, remembered across `/reload`
+
+**Verification:**
+- [x] Tests pass (routing, help order, show/hide plan)
+- [x] Manual check: the commands above in-game, bags open and closed
+
+**Dependencies:** M4 · **Files:** `src/Commands.lua`, `src/Core.lua`, `src/BagHook.lua`, `src/ChecklistFrame.lua`, `spec/commands_spec.lua`, `spec/baghook_spec.lua`, `SPEC.md` · **Scope:** S
+
+*Done 2026-12-14: 138 tests pass, lint clean; all 9 in-game checks pass.*
+
+---
+
 ### Checkpoint E: Modifications complete
 - [x] Spec manual checks 9–12 pass in-game (run in M2–M4)
 - [x] Tests and lint green (128 tests)

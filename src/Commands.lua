@@ -1,4 +1,5 @@
--- Power-user slash commands: /bc add, /bc remove. Parsing is pure.
+-- Slash commands: /bc shows help; /bc toggle, show, hide, add, remove, reset.
+-- Parsing and routing are pure.
 local _, ns = ...
 
 local Commands = {}
@@ -144,4 +145,61 @@ end
 ns.commands.reset = function()
     ns.Checklist.ResetPosition()
     ns.Print("checklist docked to your bags again.")
+end
+
+ns.commands.toggle = function()
+    ns.Checklist.Toggle()
+end
+ns.commands.t = ns.commands.toggle    -- short form
+
+ns.commands.show = function()
+    ns.Checklist.Show()
+end
+
+ns.commands.hide = function()
+    ns.Checklist.Hide()
+end
+
+-- What /bc and /bc help print. Dev commands (probe) are left out.
+local HELP = {
+    { "/bc toggle (or /bc t)", "hide or show the checklist (bags closed: a floating checklist)" },
+    { "/bc show", "show the checklist (bags closed: a floating checklist)" },
+    { "/bc hide", "hide the checklist; the BagCheck tab on your bags brings it back" },
+    { "/bc add <item> [min] [list]", "track an item: its name, ID or a shift-clicked link" },
+    { "/bc remove <itemID>", "stop tracking an item" },
+    { "/bc reset", "put a moved checklist back beside your bags" },
+    { "/bc help", "show this list" },
+}
+
+function Commands.HelpLines()
+    local lines = {}
+    for _, entry in ipairs(HELP) do
+        lines[#lines + 1] = ("  |cffffd100%s|r  %s"):format(entry[1], entry[2])
+    end
+    lines[#lines + 1] = "  Tip: right-click items, list names or the checklist's title bar for more."
+    return lines
+end
+
+function Commands.ShowHelp()
+    ns.Print("commands:")
+    for _, line in ipairs(Commands.HelpLines()) do
+        print(line)
+    end
+end
+
+-- Routes "/bc <command> <rest>". A bare /bc, or /bc help, shows help.
+function Commands.Run(msg)
+    local cmd, rest = Trim(msg or ""):match("^(%S*)%s*(.-)$")
+    cmd = cmd:lower()
+    if cmd == "" or cmd == "help" then
+        Commands.ShowHelp()
+        return
+    end
+    local handler = ns.commands[cmd]
+    if handler then
+        handler(rest)
+    else
+        ns.Print("Unknown command: " .. cmd)
+        Commands.ShowHelp()
+    end
 end

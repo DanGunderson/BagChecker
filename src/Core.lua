@@ -6,32 +6,14 @@ function ns.Print(...)
     print(ns.PREFIX, ...)
 end
 
--- Slash command dispatch: other files register handlers in ns.commands.
+-- Slash commands: other files register handlers in ns.commands;
+-- Commands.Run (Commands.lua) routes /bc to them and shows help.
 ns.commands = {}
-
-local function ShowHelp()
-    ns.Print("commands:")
-    print("  /bc  hide or show the checklist (bags closed: a floating checklist)")
-    for name in pairs(ns.commands) do
-        print("  /bc " .. name)
-    end
-end
 
 SLASH_BAGCHECK1 = "/bc"
 SLASH_BAGCHECK2 = "/bagcheck"
 SlashCmdList.BAGCHECK = function(msg)
-    local cmd, rest = strtrim(msg or ""):match("^(%S*)%s*(.-)$")
-    cmd = (cmd or ""):lower()
-    if cmd == "" then
-        ns.Checklist.Toggle()
-        return
-    end
-    local handler = ns.commands[cmd]
-    if handler then
-        handler(rest)
-    else
-        ShowHelp()
-    end
+    ns.Commands.Run(msg)
 end
 
 -- Event dispatch: any number of handlers per event.

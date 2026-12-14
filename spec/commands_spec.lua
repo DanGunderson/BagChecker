@@ -106,3 +106,80 @@ describe("/bc reset", function()
         assert.are.same({ "reset" }, calls)
     end)
 end)
+
+describe("Commands.Run", function()
+    local ns, Commands, calls
+
+    before_each(function()
+        calls = {}
+        ns = {
+            commands = {},
+            Print = function(msg) calls[#calls + 1] = "print:" .. msg end,
+            Checklist = {
+                Toggle = function() calls[#calls + 1] = "toggle" end,
+                Show = function() calls[#calls + 1] = "show" end,
+                Hide = function() calls[#calls + 1] = "hide" end,
+            },
+        }
+        Commands = LoadAddonFile("src/Commands.lua", ns).Commands
+        Commands.ShowHelp = function() calls[#calls + 1] = "help" end
+        ns.commands.add = function(rest) calls[#calls + 1] = "add:" .. rest end
+    end)
+
+    it("shows help for a bare /bc", function()
+        Commands.Run("")
+        Commands.Run("   ")
+        assert.are.same({ "help", "help" }, calls)
+    end)
+
+    it("shows help for /bc help", function()
+        Commands.Run("help")
+        assert.are.same({ "help" }, calls)
+    end)
+
+    it("toggles the panel with /bc toggle, in any case", function()
+        Commands.Run("Toggle")
+        assert.are.same({ "toggle" }, calls)
+    end)
+
+    it("treats /bc t as /bc toggle", function()
+        Commands.Run("t")
+        Commands.Run("T")
+        assert.are.same({ "toggle", "toggle" }, calls)
+    end)
+
+    it("shows and hides the panel with /bc show and /bc hide", function()
+        Commands.Run("show")
+        Commands.Run("hide")
+        assert.are.same({ "show", "hide" }, calls)
+    end)
+
+    it("passes the rest of the line to a command", function()
+        Commands.Run("ADD  Major Mana Potion 5")
+        assert.are.same({ "add:Major Mana Potion 5" }, calls)
+    end)
+
+    it("names an unknown command, then shows help", function()
+        Commands.Run("frobnicate")
+        assert.are.same({ "print:Unknown command: frobnicate", "help" }, calls)
+    end)
+end)
+
+describe("Commands.HelpLines", function()
+    it("lists the player commands in order, without dev ones", function()
+        local ns = { commands = {} }
+        local Commands = LoadAddonFile("src/Commands.lua", ns).Commands
+        local text = table.concat(Commands.HelpLines(), "\n")
+        local toggle = text:find("/bc toggle", 1, true)
+        local add = text:find("/bc add", 1, true)
+        local remove = text:find("/bc remove", 1, true)
+        local reset = text:find("/bc reset", 1, true)
+        local show = text:find("/bc show", 1, true)
+        local hide = text:find("/bc hide", 1, true)
+        assert.is_truthy(toggle and show and hide and add and remove and reset)
+        assert.is_true(toggle < show and show < hide and hide < add and add < remove and remove < reset)
+        assert.is_truthy(text:find("/bc t ", 1, true) or text:find("/bc t)", 1, true))
+        assert.is_nil(text:find("probe", 1, true))
+        assert.is_truthy(text:find("right-click", 1, true))
+    end)
+end)
