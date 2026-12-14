@@ -77,6 +77,19 @@ function BagHook.ShouldFlip(targetLeft, panelWidth)
     return targetLeft - panelWidth < 0
 end
 
+-- Pure: what /bc does. A floating panel closes first ("unfloat"); with
+-- bags open it hides or shows the docked panel; with bags closed it floats
+-- the panel (for setups whose bags we can't see).
+function BagHook.ToggleAction(standalone, bagsOpen, hidden)
+    if standalone then
+        return "unfloat"
+    end
+    if bagsOpen then
+        return hidden and "show" or "hide"
+    end
+    return "float"
+end
+
 local individualFrames
 
 local function GetFrames()
@@ -183,14 +196,17 @@ function BagHook.Init()
     ns.RegisterEvent("BAG_OPEN", QueueUpdate)
     ns.RegisterEvent("BAG_CLOSED", QueueUpdate)
 
-    -- Safety net while visible: catches bags closed by Escape or other paths
-    -- that skip the functions above, and bags re-flowing when more open.
+    -- Safety net while the panel or its tab is visible: catches bags closed
+    -- by Escape or other paths that skip the functions above, and bags
+    -- re-flowing when more open.
     local elapsed = 0
-    ns.Checklist.frame:HookScript("OnUpdate", function(_, dt)
+    local function Poll(_, dt)
         elapsed = elapsed + dt
         if elapsed >= POLL_INTERVAL then
             elapsed = 0
             BagHook.Update(false)
         end
-    end)
+    end
+    ns.Checklist.frame:HookScript("OnUpdate", Poll)
+    ns.Checklist.tab:HookScript("OnUpdate", Poll)
 end

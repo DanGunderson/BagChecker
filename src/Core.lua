@@ -11,7 +11,7 @@ ns.commands = {}
 
 local function ShowHelp()
     ns.Print("commands:")
-    print("  /bc  toggle a floating checklist (if your bags don't show it)")
+    print("  /bc  hide or show the checklist (bags closed: a floating checklist)")
     for name in pairs(ns.commands) do
         print("  /bc " .. name)
     end

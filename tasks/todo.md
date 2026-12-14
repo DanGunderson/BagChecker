@@ -369,19 +369,21 @@ Commands used below:
 
 ---
 
-### - [ ] Task M3: Hide and show with bags open
+### - [x] Task M3: Hide and show with bags open
 
 **Description:** An **X** button on the docked panel sets `panel.hidden`. While hidden and bags are open, a small **BagCheck** tab is anchored to the bag window (anchored only; the bag frame is never modified); clicking it clears `hidden`. `/bc` with bags open toggles `hidden`; with bags closed it keeps the floating-panel behaviour. `BagHook.Update` shows the panel or the tab depending on `hidden`.
 
 **Acceptance criteria:**
-- [ ] X hides the panel and shows the tab; the tab and `/bc` bring it back
-- [ ] Hidden state survives closing bags and `/reload`
-- [ ] Works with Blizzard bags and Baganator; no errors in combat
+- [x] X hides the panel and shows the tab; the tab and `/bc` bring it back
+- [x] Hidden state survives closing bags and `/reload`
+- [x] Works with Blizzard bags and Baganator; no errors in combat
 
 **Verification:**
-- [ ] Manual check: spec manual check 11
+- [x] Manual check: spec manual check 11
 
-**Dependencies:** M1 · **Files:** `src/ChecklistFrame.lua`, `src/BagHook.lua`, `src/Core.lua` · **Scope:** S
+**Dependencies:** M1 · **Files:** `src/ChecklistFrame.lua`, `src/BagHook.lua`, `src/Core.lua`, `spec/baghook_spec.lua` · **Scope:** S
+
+*Done 2026-12-14: 125 tests pass, lint clean; in-game check 11 passes (all 7 steps, incl. Baganator and combat).*
 
 ---
 

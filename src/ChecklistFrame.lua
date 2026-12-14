@@ -10,6 +10,8 @@ local MIN_HEIGHT = 110
 local MAX_HEIGHT = 480
 local PADDING = 10
 local GAP = 2           -- px between panel and bag frame
+local TAB_WIDTH = 76
+local TAB_HEIGHT = 24
 local LIST_TOP = 62     -- px from panel top to the first row (title + Add button)
 local LIST_WIDTH = WIDTH - PADDING * 2
 local HEADER_HEIGHT = 18
@@ -48,10 +50,16 @@ function Checklist.Create()
     f.title:SetPoint("TOPLEFT", PADDING, -PADDING)
     f.title:SetText("BagCheck")
 
+    -- Floating: closes the panel. Docked: hides it, leaving the tab.
     f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     f.close:SetPoint("TOPRIGHT", -2, -2)
-    f.close:SetScript("OnClick", function() Checklist.HideStandalone() end)
-    f.close:Hide()
+    f.close:SetScript("OnClick", function()
+        if standalone then
+            Checklist.HideStandalone()
+        else
+            Checklist.SetHidden(true)
+        end
+    end)
 
     f.addButton = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
     f.addButton:SetSize(WIDTH - PADDING * 2, 22)
@@ -82,6 +90,7 @@ function Checklist.Create()
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
 
     Checklist.frame = f
+    Checklist.tab = Checklist.CreateTab()
 
     ns.RegisterEvent("BAG_UPDATE_DELAYED", function()
         if f:IsShown() then
@@ -94,6 +103,29 @@ function Checklist.Create()
         end
     end)
     return f
+end
+
+-- The small tab shown beside the bags while the docked panel is hidden.
+-- Anchored to the bag window only; the bag frame itself is never touched.
+function Checklist.CreateTab()
+    local tab = CreateFrame("Button", "BagCheckTab", UIParent, "BackdropTemplate")
+    tab:SetSize(TAB_WIDTH, TAB_HEIGHT)
+    tab:SetBackdrop(BACKDROP)
+    tab:SetBackdropColor(0, 0, 0, 0.85)
+    tab:SetClampedToScreen(true)
+    tab:Hide()
+    tab.text = tab:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    tab.text:SetPoint("CENTER")
+    tab.text:SetText("BagCheck")
+    tab:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    tab:SetScript("OnClick", function() Checklist.SetHidden(false) end)
+    tab:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText("Show BagCheck")
+        GameTooltip:Show()
+    end)
+    tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return tab
 end
 
 -- Row widgets are pooled and reused across refreshes.
@@ -259,7 +291,6 @@ end
 
 local function SetStandaloneChrome(on)
     local f = Checklist.frame
-    f.close:SetShown(on)
     if on then
         f:RegisterForDrag("LeftButton")
     else
@@ -272,25 +303,44 @@ function Checklist.DockTo(target)
     if standalone then
         return
     end
-    local f = Checklist.frame
+    local f, tab = Checklist.frame, Checklist.tab
     local flip = ns.BagHook.ShouldFlip(target:GetLeft() or 0, WIDTH + GAP)
     if target ~= dockedTo or flip ~= dockedFlipped then
         f:ClearAllPoints()
+        tab:ClearAllPoints()
         if flip then
             f:SetPoint("TOPLEFT", target, "TOPRIGHT", GAP, 0)
+            tab:SetPoint("TOPLEFT", target, "TOPRIGHT", GAP, 0)
         else
             f:SetPoint("TOPRIGHT", target, "TOPLEFT", -GAP, 0)
+            tab:SetPoint("TOPRIGHT", target, "TOPLEFT", -GAP, 0)
         end
         dockedTo, dockedFlipped = target, flip
     end
-    if not f:IsShown() then
-        Checklist.Refresh()
-        f:Show()
+    if ns.Data.GetPanel().hidden then
+        if f:IsShown() then
+            ns.Menu.Hide()
+            f:Hide()
+        end
+        tab:Show()
+    else
+        tab:Hide()
+        if not f:IsShown() then
+            Checklist.Refresh()
+            f:Show()
+        end
     end
+end
+
+-- Hide (true) or show (false) the docked panel, remembered per character.
+function Checklist.SetHidden(hidden)
+    ns.Data.SetPanelHidden(hidden)
+    ns.BagHook.Update()
 end
 
 function Checklist.OnBagsClosed()
     ns.Menu.Hide()
+    Checklist.tab:Hide()
     if not standalone then
         Checklist.frame:Hide()
         dockedTo = nil
@@ -301,6 +351,7 @@ function Checklist.ShowStandalone()
     local f = Checklist.frame
     standalone = true
     dockedTo = nil
+    Checklist.tab:Hide()
     SetStandaloneChrome(true)
     f:ClearAllPoints()
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
@@ -316,9 +367,16 @@ function Checklist.HideStandalone()
     ns.BagHook.Update()   -- re-dock if bags are still open
 end
 
+-- /bc: see BagHook.ToggleAction.
 function Checklist.Toggle()
-    if standalone then
+    local bagsOpen = ns.BagHook.FindOpenBag(true) ~= nil
+    local action = ns.BagHook.ToggleAction(standalone, bagsOpen, ns.Data.GetPanel().hidden)
+    if action == "unfloat" then
         Checklist.HideStandalone()
+    elseif action == "hide" then
+        Checklist.SetHidden(true)
+    elseif action == "show" then
+        Checklist.SetHidden(false)
     else
         Checklist.ShowStandalone()
     end

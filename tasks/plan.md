@@ -78,7 +78,7 @@ Full task detail with acceptance criteria is in [todo.md](todo.md).
 ### Phase 3b: List management and panel controls (added 2026-12-13, SPEC.md User Stories 9–11)
 - [x] Task M1: Rename/delete lists and panel settings in the data layer (pure, tested)
 - [x] Task M2: Rename/delete lists from checklist headers and the Add window
-- [ ] Task M3: Hide/show the panel with bags open (X button, bag-side tab, `/bc`)
+- [x] Task M3: Hide/show the panel with bags open (X button, bag-side tab, `/bc`)
 - [ ] Task M4: Drag the panel to a remembered spot; Dock to bags / `/bc reset`
 
 M2 and M3 both depend only on M1; M4 builds on M3. They share `ChecklistFrame.lua`, so they run one at a time.
