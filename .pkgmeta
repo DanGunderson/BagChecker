@@ -1,0 +1,18 @@
+# Release packaging for the BigWigs packager (used by CurseForge, Wago and
+# GitHub release workflows). The zip holds two addon folders: BagCheck and
+# BagCheck_Data. tools/package.sh builds the same zip locally.
+package-as: BagCheck
+
+move-folders:
+    BagCheck/BagCheck_Data: BagCheck_Data
+
+ignore:
+    - build
+    - spec
+    - tasks
+    - tools
+    - src/Probe.lua
+    - SPEC.md
+    - SPEC-item-database.md
+    - .luacheckrc
+    - .busted

@@ -20,3 +20,6 @@ tools/itemdb/vendor/
 tools/itemdb/extract/
 tools/itemdb/defs/
 tools/itemdb/cache/
+
+# Release zips from tools/package.sh
+build/

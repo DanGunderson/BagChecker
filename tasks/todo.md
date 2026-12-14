@@ -475,17 +475,19 @@ Commands used below:
 - Version and tag. **Publishing (CurseForge, Wago, GitHub release) only with your explicit approval.**
 
 **Acceptance criteria:**
-- [ ] README covers install, commands and limits
-- [ ] Probe is gone or off by default
-- [ ] A packaged zip contains only `BagCheck/` and `BagCheck_Data/`, and loads in-game from a clean AddOns folder
+- [x] README covers install, commands and limits
+- [x] Probe is gone or off by default (`#@debug@` block in the `.toc`; `Probe.lua` left out of packages)
+- [x] A packaged zip contains only `BagCheck/` and `BagCheck_Data/`, and loads in-game from a clean AddOns folder
 
 **Verification:**
-- [ ] Tests and lint green
-- [ ] Manual check: install from the zip; spec manual checks 1–12
+- [x] Tests and lint green (144 tests)
+- [x] Manual check: install from the zip; spec manual checks 1–12 (passed 2026-12-14)
+
+*Status 2026-12-14: README, `.pkgmeta` and `tools/package.sh` done; the zip holds only the two addon folders and installed cleanly in-game (macOS Finder wraps multi-folder zips in an extra folder; the README says to move both out). Left: choose the version and tag it, only with your approval, as is any publishing.*
 
 **Dependencies:** Checkpoint E
 
-**Files likely touched:** `README.md`, `.pkgmeta`, `src/Probe.lua`, `BagCheck.toc`
+**Files touched:** `README.md`, `.pkgmeta`, `tools/package.sh`, `BagCheck.toc`, `.gitignore`
 
 **Estimated scope:** S
 

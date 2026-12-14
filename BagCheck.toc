@@ -17,4 +17,7 @@ src\ChecklistFrame.lua
 src\AddFrame.lua
 src\BagHook.lua
 src\Commands.lua
+#@debug@
+# Dev-only diagnostics (/bc probe); release packages comment this out.
 src\Probe.lua
+#@end-debug@
