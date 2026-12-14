@@ -11,6 +11,8 @@ src\Rows.lua
 src\ItemDB.lua
 src\ItemCache.lua
 src\Search.lua
+src\Menu.lua
+src\ListMenu.lua
 src\ChecklistFrame.lua
 src\AddFrame.lua
 src\BagHook.lua

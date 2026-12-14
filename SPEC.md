@@ -31,6 +31,12 @@ A lightweight addon for **World of Warcraft: Forever** (launched Nov 2026; clien
 6. **Maintain the list.** Right-clicking a row lets me edit it (change min / lists) or remove it.
 7. **Live counts.** Counts update while the panel is open when I loot, use, buy, or move items.
 8. **Persistence.** My lists survive /reload and logout. Each character has its own lists.
+9. **Manage lists.** I can rename or delete a list by right-clicking its section header on the checklist, or its name in the Add window's list section (which also reaches lists that have no items yet). *(Added 2026-12-13.)*
+   - **Rename** asks for the new name. Rules are the same as for new lists: not empty, not "General", and not the name of another list (case-insensitive). Items keep their place under the renamed list.
+   - **Delete** asks for confirmation. If some items are tracked *only* in that list, I choose each time: **Move to General** (keep tracking them) or **Remove items** (stop tracking them). Items that are also in other lists just lose this list either way. A list with no such items gets a plain Delete / Cancel.
+   - "General" itself is not a real list and can't be renamed or deleted.
+10. **Hide and show with bags open.** The docked panel has a close (X) button. Closing it leaves a small **BagCheck** tab attached to the bag window; clicking the tab brings the panel back. `/bc` with bags open does the same toggle. The choice is remembered (across sessions) the next time I open my bags. *(Added 2026-12-13.)*
+11. **Move the panel.** I can drag the panel by its title bar to anywhere on screen. It then stays at that spot (remembered across sessions) instead of docking, but still shows and hides with my bags. Right-clicking the title bar and choosing **Dock to bags**, or `/bc reset`, docks it back. *(Added 2026-12-13.)*
 
 ## Tech Stack
 
@@ -66,6 +72,10 @@ BagCheckDB = {
   items = {
     [ITEM_ID] = { min = 5, lists = { ["Hyjal Summit"] = true } }, -- empty lists => General
   },
+  panel = {                                      -- added 2026-12-13; Init fills it in if missing
+    hidden = false,                              -- closed with X / tab / /bc while bags were open
+    pos = nil,                                   -- nil = docked; or { point, relPoint, x, y } on UIParent once dragged
+  },
 }
 ```
 
@@ -73,6 +83,7 @@ BagCheckDB = {
   - Raids: Barrow Deeps, Hyjal Summit, Onyxia's Lair.
   - Professions: Alchemy, Blacksmithing, Cooking, Enchanting, Engineering, First Aid, Fishing, Herbalism, Leatherworking, Mining, Skinning, Tailoring.
 - "General" is reserved and can't be used as a list name. List names are unique, compared case-insensitively.
+- Renaming a list updates its entry in `lists` (keeping its position) and the key in every item's `lists` set. Deleting removes both; items left with no lists fall back to General, or are removed if I chose **Remove items**.
 - Name and icon are **not stored**; they're looked up from the client cache (keeps data small and localisation-safe).
 - Status is pure: `status(count, min) -> "missing" | "low" | "stocked"`.
 
@@ -92,7 +103,8 @@ luacheck src/ spec/      # settings in .luacheckrc
 ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/BagCheck"
 
 # In-game
-/bc                    -- toggle a floating panel (fallback for other bag addons); also /bagcheck
+/bc                    -- bags open: hide/show the panel (remembered). Bags closed: toggle a floating panel. Also /bagcheck
+/bc reset              -- dock the panel back to the bags after it was dragged away
 /bc help               -- list commands
 /bc add <item> [min] [list name]   -- item = name, [name], item ID or shift-clicked link.
                                    -- Names work for items in bags or in the client cache.
@@ -166,6 +178,10 @@ end
   6. `/reload` and relog → lists persist.
   7. Item not yet cached → row fills in name/icon once loaded (no Lua error).
   8. Open bags in combat → no "action blocked" / taint errors.
+  9. Rename a list (from a header and from the Add window) → items follow; duplicate or "General" names are refused.
+  10. Delete a list with items only in it → **Move to General** keeps them under General; **Remove items** stops tracking them; Cancel changes nothing. Items also in another list stay there.
+  11. Close the docked panel with X → the tab appears on the bags; tab or `/bc` brings it back; the choice survives closing bags and `/reload`.
+  12. Drag the panel away → it reopens there with the bags, across `/reload`; **Dock to bags** / `/bc reset` docks it again.
 - Enable `/console scriptErrors 1` during testing; zero Lua errors is a release gate.
 
 ## Boundaries
@@ -184,6 +200,8 @@ end
 6. Counts refresh within ~0.5 s of a bag change while visible.
 7. Lists persist across `/reload` and relog.
 8. All unit tests pass; luacheck reports zero warnings.
+9. Lists can be renamed and deleted from the checklist and the Add window, with the delete choice for items only in that list (manual checks 9–10).
+10. The panel can be hidden and reshown while bags are open, and dragged to a remembered spot, both surviving `/reload` (manual checks 11–12).
 
 ## Out of Scope (Deferred)
 
@@ -197,13 +215,13 @@ end
 - Shopping list / auction house integration.
 - Account-wide shared lists / profiles (V1 is per character).
 - Maximum amount per item.
-- Renaming, reordering or deleting lists (lists can only be added in V1). Candidate for V1.1.
+- Reordering lists (they stay in creation order). Renaming and deleting were added to V1 on 2026-12-13.
 - Localisation beyond English UI strings.
 
 ## Open Questions
 
 1. **Profession presets.** I assumed the classic profession set (listed above). Does Forever have any others, such as Jewelcrafting or Inscription, or fewer?
-2. **Deleting lists.** Is "add only" acceptable for V1? A list with no items is simply not shown on the panel.
+2. ~~**Deleting lists.**~~ Resolved 2026-12-13: rename and delete are in V1 (User Story 9).
 
 ## Decisions (resolved 2026-12-12)
 
@@ -215,6 +233,9 @@ end
 - One set of lists per character.
 - Name: **BagCheck** (renamed from RaidReady); start fresh, no data migration.
 - Baganator and Bagnon docking are in V1 scope. Baganator confirmed in-game.
+- (2026-12-13) Lists can be renamed and deleted, from the checklist headers and the Add window. Deleting asks each time whether items only in that list move to General or are removed.
+- (2026-12-13) The docked panel has an X button plus a bag-side tab to reopen it; `/bc` toggles it while bags are open. Hidden state is remembered.
+- (2026-12-13) The panel can be dragged anywhere and keeps that spot (still tied to bags opening and closing); **Dock to bags** / `/bc reset` re-docks. Hidden state and position are per character, like the lists.
 
 ## Assumptions (surfaced)
 

@@ -195,7 +195,14 @@ end
 ---------------------------------------------------------------------------
 -- Lists
 
-local function Check_OnClick(self)
+-- Left-click ticks; right-click opens Rename / Delete for the list (the
+-- button has already toggled itself, so put it back first).
+local function Check_OnClick(self, button)
+    if button == "RightButton" then
+        self:SetChecked(checked[self.listName] == true)
+        ns.ListMenu.Open(self, self.listName)
+        return
+    end
     checked[self.listName] = self:GetChecked() and true or nil
 end
 
@@ -207,6 +214,9 @@ local function GetCheck(i)
         check:SetPoint("TOPLEFT", 0, -(i - 1) * CHECK_HEIGHT)
         check.label = check:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         check.label:SetPoint("LEFT", check, "RIGHT", 2, 0)
+        -- Stretch the clickable area over the name so it can be right-clicked.
+        check:SetHitRectInsets(0, -(INNER_WIDTH - CHECK_HEIGHT - 24), 0, 0)
+        check:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         check:SetScript("OnClick", Check_OnClick)
         checkPool[i] = check
     end
@@ -503,6 +513,7 @@ local function Create()
         f.minBox:ClearFocus()
         f.newList:ClearFocus()
         f.presetMenu:Hide()
+        ns.Menu.Hide()
         GameTooltip:Hide()
     end)
 
@@ -544,6 +555,28 @@ function AddFrame.Open(itemID, locked)
     Refresh()
     if not itemID then
         frame.search:SetFocus()
+    end
+end
+
+-- A list was renamed (old -> new) or deleted (new is nil) from a menu:
+-- keep the ticks in step, and leave edit mode if the item stopped being
+-- tracked.
+function AddFrame.OnListChanged(old, new)
+    if not frame then
+        return
+    end
+    if checked[old] then
+        checked[old] = nil
+        if new then
+            checked[new] = true
+        end
+    end
+    if editing and not ns.Data.GetItem(selectedID) then
+        editing = false
+    end
+    if frame:IsShown() then
+        RefreshLists()
+        Refresh()   -- result tags ("tracked") and the selection line
     end
 end
 

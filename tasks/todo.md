@@ -320,7 +320,89 @@ Commands used below:
 ---
 
 ### Checkpoint C: Feature complete
-- [ ] All 8 user stories in the spec work in-game
+- [x] All 8 user stories in the spec work in-game (22-check full pass, incl. Blizzard bags, Bagnon, colours, live counts, scrolling, persistence: passed 2026-12-13)
+- [x] Tests and lint green (99 tests)
+- [x] Human review
+
+---
+
+## Phase 3b: List management and panel controls (added 2026-12-13, SPEC.md User Stories 9–11)
+
+### - [x] Task M1: Rename and delete lists in the data layer; panel settings
+
+**Description:** Pure `Data` functions, tested first:
+- `RenameList(old, new)`: same name rules as `AddList`; keeps the list's position; rewrites the key in every item's list set. Returns the canonical new name, or `nil` plus a reason (`missing`, `empty`, `reserved`, `exists`). Changing only the capitalisation is allowed.
+- `ItemsOnlyIn(name)`: item IDs tracked only in that list (drives the delete choice).
+- `DeleteList(name, removeItems)`: removes the list and the key from every item. Items left with no lists go to General, or are removed when `removeItems` is true.
+- `Init` adds `panel = { hidden = false }` when missing (existing saves are kept); `GetPanel()` / `SetPanelHidden(bool)` / `SetPanelPos(pos or nil)`.
+
+**Acceptance criteria:**
+- [x] Rename: order kept, items follow, duplicate/"General"/empty refused, case-only change allowed
+- [x] Delete: both item choices, multi-list items keep their other lists, unknown list is an error
+- [x] An old save without `panel` loads with defaults; nothing else changes
+
+**Verification:**
+- [x] Tests pass: `busted`; lint clean
+
+**Dependencies:** Task 8 · **Files:** `src/Data.lua`, `spec/data_spec.lua` · **Scope:** S
+
+---
+
+### - [x] Task M2: Rename and delete lists in the UI
+
+**Description:** Right-clicking a section header on the checklist (not General) or a list name in the Add window opens a small menu with **Rename** and **Delete**, reusing the row menu's look.
+- **Rename:** a `StaticPopup` with a text box, filled with the current name; a refused name prints why and keeps the popup's value unsaved.
+- **Delete:** if `ItemsOnlyIn` is empty, a plain Delete / Cancel popup. Otherwise a popup saying how many items are only in that list, with **Move to General**, **Remove items** and **Cancel**.
+- Afterwards the checklist and an open Add window refresh (ticked boxes follow a rename; a deleted list's box disappears).
+
+**Acceptance criteria:**
+- [x] Both entry points work; General has no menu
+- [x] Delete offers the item choice only when needed; Cancel changes nothing
+- [x] Changes persist across `/reload`
+
+**Verification:**
+- [x] Manual check: spec manual checks 9–10
+
+**Dependencies:** M1 · **Files:** `src/ChecklistFrame.lua`, `src/AddFrame.lua`, new `src/Menu.lua` (shared right-click menu) and `src/ListMenu.lua` (Rename/Delete and popups), `spec/listmenu_spec.lua`, `BagCheck.toc` · **Scope:** M
+
+*Done 2026-12-14: 122 tests pass, lint clean; in-game checks 9–10 pass (all 6 steps).*
+
+---
+
+### - [ ] Task M3: Hide and show with bags open
+
+**Description:** An **X** button on the docked panel sets `panel.hidden`. While hidden and bags are open, a small **BagCheck** tab is anchored to the bag window (anchored only; the bag frame is never modified); clicking it clears `hidden`. `/bc` with bags open toggles `hidden`; with bags closed it keeps the floating-panel behaviour. `BagHook.Update` shows the panel or the tab depending on `hidden`.
+
+**Acceptance criteria:**
+- [ ] X hides the panel and shows the tab; the tab and `/bc` bring it back
+- [ ] Hidden state survives closing bags and `/reload`
+- [ ] Works with Blizzard bags and Baganator; no errors in combat
+
+**Verification:**
+- [ ] Manual check: spec manual check 11
+
+**Dependencies:** M1 · **Files:** `src/ChecklistFrame.lua`, `src/BagHook.lua`, `src/Core.lua` · **Scope:** S
+
+---
+
+### - [ ] Task M4: Movable panel with a remembered position
+
+**Description:** Dragging the panel's title bar moves it and saves `panel.pos` (point, relative point, x, y on UIParent). With `pos` set, bags opening show the panel at that spot instead of docking (the tab from M3 still anchors to the bags). Right-clicking the title bar offers **Dock to bags**; `/bc reset` does the same. The floating `/bc` panel uses the saved spot if there is one.
+
+**Acceptance criteria:**
+- [ ] Drag → panel reopens at that spot with the bags, across `/reload`
+- [ ] Dock to bags / `/bc reset` re-docks and clears the saved spot
+- [ ] Position is clamped to the screen
+
+**Verification:**
+- [ ] Manual check: spec manual check 12
+
+**Dependencies:** M3 · **Files:** `src/ChecklistFrame.lua`, `src/Commands.lua` or `src/Core.lua` · **Scope:** S
+
+---
+
+### Checkpoint E: Modifications complete
+- [ ] Spec manual checks 9–12 pass in-game
 - [ ] Tests and lint green
 - [ ] Human review
 
@@ -328,27 +410,31 @@ Commands used below:
 
 ## Phase 4: Release
 
-### - [ ] Task 9: README, full test pass, git init
+### - [ ] Task 9: README, probe, packaging (refreshed 2026-12-13)
 
-**Description:** Write a README (what it does, install, slash commands, known limits such as no Bagnon/Baganator docking). Remove or gate the probe. Run the full spec manual checklist with scriptErrors on. Then `git init`, add a `.gitignore` and make the first commit, ready for you to create the GitHub repo and push.
+**Description:** Git, GitHub and the full manual pass are already done (Checkpoint C). What's left:
+- `README.md`: what BagCheck does, installing both folders (`BagCheck`, `BagCheck_Data`), slash commands, known limits (bags only, enUS names, database covers consumables/reagents/trade goods, a Baganator skin change needs `/reload`).
+- Remove or gate `/bc probe` behind a debug switch.
+- Packaging: a `.pkgmeta` (or script) so a release zip holds only the two addon folders, not `tools/`, `spec/`, `tasks/` or the specs.
+- Version and tag. **Publishing (CurseForge, Wago, GitHub release) only with your explicit approval.**
 
 **Acceptance criteria:**
-- [ ] All 8 spec success criteria verified
-- [ ] Zero Lua errors across the full manual checklist
-- [ ] Repo initialised with a clean first commit (no WTF/SavedVariables or build artefacts)
+- [ ] README covers install, commands and limits
+- [ ] Probe is gone or off by default
+- [ ] A packaged zip contains only `BagCheck/` and `BagCheck_Data/`, and loads in-game from a clean AddOns folder
 
 **Verification:**
 - [ ] Tests and lint green
-- [ ] Manual check: full spec checklist
+- [ ] Manual check: install from the zip; spec manual checks 1–12
 
-**Dependencies:** Task 8
+**Dependencies:** Checkpoint E
 
-**Files likely touched:** `README.md`, `.gitignore`, `src/Probe.lua`, `BagCheck.toc`
+**Files likely touched:** `README.md`, `.pkgmeta`, `src/Probe.lua`, `BagCheck.toc`
 
 **Estimated scope:** S
 
 ---
 
 ### Checkpoint D: Complete
-- [ ] Spec success criteria 1–8 met
+- [ ] Spec success criteria 1–10 met
 - [ ] Ready for GitHub

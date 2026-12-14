@@ -99,12 +99,36 @@ end
 -- Row widgets are pooled and reused across refreshes.
 local headerPool, itemPool = {}, {}
 
+-- Section headers are buttons so a list can be right-clicked (Rename /
+-- Delete). General's header has no menu.
+local function Header_OnClick(self, button)
+    if button == "RightButton" then
+        ns.ListMenu.Open(self, self.listName)
+    end
+end
+
+local function Header_OnEnter(self)
+    if self.listName ~= ns.Data.GENERAL then
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText(self.listName)
+        GameTooltip:AddLine("Right-click to rename or delete", 0.8, 0.8, 0.8)
+        GameTooltip:Show()
+    end
+end
+
 local function GetHeader(i)
     local header = headerPool[i]
     if not header then
-        header = Checklist.frame.content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        header:SetJustifyH("LEFT")
-        header:SetWidth(LIST_WIDTH)
+        header = CreateFrame("Button", nil, Checklist.frame.content)
+        header:SetSize(LIST_WIDTH, HEADER_HEIGHT)
+        header.text = header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        header.text:SetPoint("LEFT")
+        header.text:SetPoint("RIGHT")
+        header.text:SetJustifyH("LEFT")
+        header:RegisterForClicks("RightButtonUp")
+        header:SetScript("OnClick", Header_OnClick)
+        header:SetScript("OnEnter", Header_OnEnter)
+        header:SetScript("OnLeave", function() GameTooltip:Hide() end)
         headerPool[i] = header
     end
     return header
@@ -121,11 +145,7 @@ local function ItemRow_OnLeave()
 end
 
 ---------------------------------------------------------------------------
--- Right-click menu: Edit / Remove. A small frame of our own rather than a
--- dropdown template, which differs between clients.
-
-local MENU_ROW = 18
-local rowMenu
+-- Right-click menu on item rows: Edit / Remove.
 
 local function ItemName(id)
     return ns.ItemCache.NameOf(id) or ("item #" .. id)
@@ -148,68 +168,17 @@ StaticPopupDialogs["BAGCHECK_REMOVE_ITEM"] = {
     preferredIndex = 3,
 }
 
-local function MenuButton(menu, index, text, onClick)
-    local button = CreateFrame("Button", nil, menu)
-    button:SetSize(110, MENU_ROW)
-    button:SetPoint("TOPLEFT", 6, -6 - (index - 1) * MENU_ROW)
-    button.text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    button.text:SetPoint("LEFT", 6, 0)
-    button.text:SetText(text)
-    button:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-    button:SetScript("OnClick", function()
-        menu:Hide()
-        onClick(menu.itemID)
-    end)
-    return button
-end
-
-local function CreateRowMenu()
-    local menu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-    menu:SetSize(122, 12 + MENU_ROW * 3)
-    menu:SetBackdrop(BACKDROP)
-    menu:SetBackdropColor(0, 0, 0, 0.95)
-    menu:SetFrameStrata("FULLSCREEN_DIALOG")
-    menu:SetClampedToScreen(true)
-    menu:EnableMouse(true)
-    menu:Hide()
-
-    menu.title = menu:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    menu.title:SetPoint("TOPLEFT", 12, -8)
-    menu.title:SetPoint("RIGHT", -8, 0)
-    menu.title:SetJustifyH("LEFT")
-    menu.title:SetWordWrap(false)
-
-    MenuButton(menu, 2, "Edit", function(id)
-        ns.AddFrame.Open(id, true)
-    end)
-    MenuButton(menu, 3, "Remove", function(id)
-        StaticPopup_Show("BAGCHECK_REMOVE_ITEM", ItemName(id), nil, id)
-    end)
-
-    -- Close when clicking anywhere else, where the client has the event.
-    local valid = C_EventUtils and C_EventUtils.IsEventValid
-    if valid and valid("GLOBAL_MOUSE_DOWN") then
-        menu:RegisterEvent("GLOBAL_MOUSE_DOWN")
-        menu:SetScript("OnEvent", function(self)
-            if self:IsShown() and not self:IsMouseOver() then
-                self:Hide()
-            end
-        end)
-    end
-    return menu
-end
-
 local function ItemRow_OnClick(self, button)
     if button ~= "RightButton" then
         return
     end
-    rowMenu = rowMenu or CreateRowMenu()
-    GameTooltip:Hide()
-    rowMenu.itemID = self.itemID
-    rowMenu.title:SetText(ItemName(self.itemID))
-    rowMenu:ClearAllPoints()
-    rowMenu:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 16, 2)
-    rowMenu:Show()
+    local id = self.itemID
+    ns.Menu.Show(self, ItemName(id), {
+        { text = "Edit", onClick = function() ns.AddFrame.Open(id, true) end },
+        { text = "Remove", onClick = function()
+            StaticPopup_Show("BAGCHECK_REMOVE_ITEM", ItemName(id), nil, id)
+        end },
+    })
 end
 
 local function GetItemRow(i)
@@ -255,7 +224,8 @@ function Checklist.Refresh()
             local header = GetHeader(headers)
             header:ClearAllPoints()
             header:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -y - (headers > 1 and 4 or 0))
-            header:SetText(row.text)
+            header.listName = row.text
+            header.text:SetText(row.text)
             header:Show()
             y = y + HEADER_HEIGHT + (headers > 1 and 4 or 0)
         else
@@ -320,9 +290,7 @@ function Checklist.DockTo(target)
 end
 
 function Checklist.OnBagsClosed()
-    if rowMenu then
-        rowMenu:Hide()
-    end
+    ns.Menu.Hide()
     if not standalone then
         Checklist.frame:Hide()
         dockedTo = nil

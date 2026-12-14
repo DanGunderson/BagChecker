@@ -72,15 +72,26 @@ Full task detail with acceptance criteria is in [todo.md](todo.md).
 - [x] Task 8: Edit and remove via right-click
 
 ### Checkpoint C: Feature complete
-- [ ] Every user story in the spec works in-game
-- [ ] Human review
+- [x] Every user story in the spec works in-game
+- [x] Human review
+
+### Phase 3b: List management and panel controls (added 2026-12-13, SPEC.md User Stories 9–11)
+- [x] Task M1: Rename/delete lists and panel settings in the data layer (pure, tested)
+- [x] Task M2: Rename/delete lists from checklist headers and the Add window
+- [ ] Task M3: Hide/show the panel with bags open (X button, bag-side tab, `/bc`)
+- [ ] Task M4: Drag the panel to a remembered spot; Dock to bags / `/bc reset`
+
+M2 and M3 both depend only on M1; M4 builds on M3. They share `ChecklistFrame.lua`, so they run one at a time.
+
+### Checkpoint E: Modifications complete
+- [ ] Spec manual checks 9–12 pass in-game
 
 ### Phase 4: Release
-- [ ] Task 9: README, full manual test pass, git init, ready for GitHub
+- [ ] Task 9: README, probe, packaging (git and GitHub already done). Publishing only with your approval.
 
 ### Checkpoint D: Complete
-- [ ] All 8 spec success criteria met
-- [ ] Ready for you to create the GitHub repo and push
+- [ ] Spec success criteria 1–10 met
+- [ ] Release zip ready; publishing waits for your go-ahead
 
 ## Risks and Mitigations
 
@@ -96,6 +107,9 @@ Full task detail with acceptance criteria is in [todo.md](todo.md).
 | TACTSharp or DBCD can't read the `wowf` product or its DB2 format locally | High | DB1 is a spike done before any addon changes. Fallbacks: CascLib for extraction; WoWDBDefs layouts are already confirmed for 1.60.1.71346. |
 | Item database goes stale after patches | Med | Lookup falls back to the client cache for newer items; the generator records the build, and rerunning it is one command. |
 | Forever patches change the interface number | Low | Single `## Interface:` line; re-check with `/dump select(4, GetBuildInfo())`. |
+| Old saves lack the new `panel` settings | Low | `Data.Init` fills in defaults; tested in M1. |
+| `StaticPopup` with 3 buttons or a text box differs on Forever | Med | Check in-game in M2; fall back to our own small dialog frame if needed. |
+| A detached panel and the bag-side tab get out of step | Low | One `Update` path decides panel vs tab from saved state; manual checks 11–12. |
 
 ## Open Questions
 

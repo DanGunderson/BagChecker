@@ -84,6 +84,14 @@ function Data.Init(saved)
     if type(saved.items) ~= "table" then
         saved.items = {}
     end
+    -- Panel settings (added 2026-12-13): older saves get the defaults.
+    if type(saved.panel) ~= "table" then
+        saved.panel = {}
+    end
+    saved.panel.hidden = saved.panel.hidden == true
+    if type(saved.panel.pos) ~= "table" then
+        saved.panel.pos = nil
+    end
     db = saved
     return db
 end
@@ -119,8 +127,8 @@ function Data.GetLists()
     return CopyArray(db.lists)
 end
 
--- Returns the canonical list name, or nil plus a reason.
-function Data.AddList(name)
+-- Checks a new list name. Returns the trimmed name, or nil plus a reason.
+local function CheckName(name)
     if type(name) ~= "string" then
         return nil, "invalid"
     end
@@ -130,6 +138,110 @@ function Data.AddList(name)
     end
     if name:lower() == Data.GENERAL:lower() then
         return nil, "reserved"
+    end
+    return name
+end
+
+local function IndexOfList(name)
+    local lower = name:lower()
+    for i, list in ipairs(db.lists) do
+        if list:lower() == lower then
+            return i
+        end
+    end
+end
+
+-- Renames a list in place (keeping its position) and in every item.
+-- Returns the new name, or nil plus "missing", "empty", "reserved" or "exists".
+function Data.RenameList(oldName, newName)
+    local index = type(oldName) == "string" and IndexOfList(oldName)
+    if not index then
+        return nil, "missing"
+    end
+    local clean, reason = CheckName(newName)
+    if not clean then
+        return nil, reason
+    end
+    local old = db.lists[index]
+    local other = IndexOfList(clean)
+    if other and other ~= index then
+        return nil, "exists"
+    end
+    db.lists[index] = clean
+    for _, item in pairs(db.items) do
+        if item.lists[old] then
+            item.lists[old] = nil
+            item.lists[clean] = true
+        end
+    end
+    return clean
+end
+
+-- True when set holds exactly one key, and it's key.
+local function OnlyKey(set, key)
+    return set[key] == true and next(set, key) == nil and next(set) == key
+end
+
+-- Item IDs whose only list is this one (sorted). Deleting the list would
+-- leave them in General, or remove them.
+function Data.ItemsOnlyIn(name)
+    local ids = {}
+    local index = type(name) == "string" and IndexOfList(name)
+    if not index then
+        return ids
+    end
+    local list = db.lists[index]
+    for id, item in pairs(db.items) do
+        if OnlyKey(item.lists, list) then
+            ids[#ids + 1] = id
+        end
+    end
+    table.sort(ids)
+    return ids
+end
+
+-- Deletes a list and takes it off every item. Items left with no list go to
+-- General, or are removed when removeItems is true.
+function Data.DeleteList(name, removeItems)
+    local index = type(name) == "string" and IndexOfList(name)
+    if not index then
+        return false, "missing"
+    end
+    local list = table.remove(db.lists, index)
+    for id, item in pairs(db.items) do
+        if item.lists[list] then
+            item.lists[list] = nil
+            if removeItems and next(item.lists) == nil then
+                db.items[id] = nil
+            end
+        end
+    end
+    return true
+end
+
+-- Panel settings: { hidden = bool, pos = { point, relPoint, x, y } or nil }.
+function Data.GetPanel()
+    local panel = { hidden = db.panel.hidden }
+    if db.panel.pos then
+        panel.pos = CopyArray(db.panel.pos)
+    end
+    return panel
+end
+
+function Data.SetPanelHidden(hidden)
+    db.panel.hidden = hidden == true
+end
+
+function Data.SetPanelPos(pos)
+    db.panel.pos = pos and CopyArray(pos) or nil
+end
+
+-- Returns the canonical list name, or nil plus a reason.
+function Data.AddList(name)
+    local reason
+    name, reason = CheckName(name)
+    if not name then
+        return nil, reason
     end
     local existing = FindList(name)
     if existing then
