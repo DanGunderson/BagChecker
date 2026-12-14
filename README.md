@@ -1,4 +1,4 @@
-# BagCheck
+# BagChecker
 
 An item checklist for **World of Warcraft: Forever** that sits beside your bags. Make lists of what you want to carry (raid consumables, crafting materials, anything), set how many of each you need, and see at a glance what you're short of.
 
@@ -8,16 +8,16 @@ An item checklist for **World of Warcraft: Forever** that sits beside your bags.
 
 ## Install
 
-BagCheck comes as **two folders**. Copy both into your AddOns folder:
+BagChecker comes as **two folders**. Copy both into your AddOns folder:
 
 ```
-World of Warcraft/_forever_/Interface/AddOns/BagCheck
-World of Warcraft/_forever_/Interface/AddOns/BagCheck_Data
+World of Warcraft/_forever_/Interface/AddOns/BagChecker
+World of Warcraft/_forever_/Interface/AddOns/BagChecker_Data
 ```
 
-On a Mac, double-clicking the zip may put both folders inside an extra `BagCheck-<version>` folder. Move `BagCheck` and `BagCheck_Data` out of it into `AddOns`, or the game won't find them.
+On a Mac, double-clicking the zip may put both folders inside an extra `BagChecker-<version>` folder. Move `BagChecker` and `BagChecker_Data` out of it into `AddOns`, or the game won't find them.
 
-`BagCheck_Data` is the item name database. It loads only when you search for an item, so it costs nothing until then. Restart the game after installing.
+`BagChecker_Data` is the item name database. It loads only when you search for an item, so it costs nothing until then. Restart the game after installing.
 
 ## Using it
 
@@ -29,14 +29,14 @@ Open your bags. The checklist appears next to them.
   - an item row: **Edit** or **Remove**;
   - a list name (on the checklist or in the Add item window): **Rename** or **Delete**;
   - the checklist's title bar: **Dock to bags**.
-- **Hide it:** the **X** hides the checklist and leaves a small **BagCheck** tab on your bags. Click the tab to bring it back.
+- **Hide it:** the **X** hides the checklist and leaves a small **BagChecker** tab on your bags. Click the tab to bring it back.
 - **Move it:** drag the title bar. The checklist stays at that spot and still opens and closes with your bags.
 
 Your lists, the hidden setting and the position are saved per character.
 
 ## Commands
 
-Type `/bc` (or `/bagcheck`) to list these in game.
+Type `/bc` (or `/bagchecker`) to list these in game.
 
 | Command | What it does |
 |---|---|
@@ -50,14 +50,14 @@ Type `/bc` (or `/bagcheck`) to list these in game.
 
 ## Bag addons
 
-BagCheck docks to the Blizzard bags (combined or separate) and to **Baganator** and **Bagnon**. With any other bag addon, use `/bc show` for a floating checklist you can drag anywhere.
+BagChecker docks to the Blizzard bags (combined or separate) and to **Baganator** and **Bagnon**. With any other bag addon, use `/bc show` for a floating checklist you can drag anywhere.
 
 ## Known limits
 
 - **Bags only.** Counts don't include your bank or other characters.
 - **English item names.** Search uses the bundled database, which is enUS only.
 - **Database coverage.** The database holds consumables, reagents and trade goods. For anything else, shift-click its link or enter its item ID.
-- **Baganator skins.** After changing Baganator's skin, `/reload` so BagCheck finds the new bag window.
+- **Baganator skins.** After changing Baganator's skin, `/reload` so BagChecker finds the new bag window.
 
 ## Development
 
@@ -70,4 +70,4 @@ BagCheck docks to the Blizzard bags (combined or separate) and to **Baganator** 
 
 Copyright (C) 2026 DanGunderson
 
-BagCheck is free software under the [GNU General Public License v3.0](LICENSE). You may use, change and share it; if you share a changed version, it must stay under the same licence.
+BagChecker is free software under the [GNU General Public License v3.0](LICENSE). You may use, change and share it; if you share a changed version, it must stay under the same licence.

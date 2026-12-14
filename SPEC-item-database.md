@@ -21,7 +21,7 @@ See [SPEC.md](SPEC.md) → User story 3 and Commands. Name lookup checks the bag
    - Reagent (class 5).
    - Trade Goods / Tradeskill (class 7): herbs, ore, cloth, leather, enchanting mats, crafted parts.
    - Recipes and equipment are **not** included.
-2. **It's a separate load-on-demand addon**, `BagCheck_Data` (folder `BagCheck_Data/`, `## LoadOnDemand: 1`, `## Dependencies: BagCheck`). It only takes memory the first time you search by name, not at login.
+2. **It's a separate load-on-demand addon**, `BagChecker_Data` (folder `BagChecker_Data/`, `## LoadOnDemand: 1`, `## Dependencies: BagChecker`). It only takes memory the first time you search by name, not at login.
 3. **Lookup order** for a typed name:
    1. bags (exact name match);
    2. the bundled database (exact match, case-insensitive);
@@ -34,7 +34,7 @@ See [SPEC.md](SPEC.md) → User story 3 and Commands. Name lookup checks the bag
    - Extract `DBFilesClient/ItemSparse.db2` (names) and `DBFilesClient/Item.db2` (class/subclass).
    - Decode them with the WoWDBDefs definitions. The layouts for `1.60.1.71346` are confirmed for both tables.
    - Apply hotfixes from the client's `DBCache.bin` if the tool supports it.
-   - Filter, then write `BagCheck_Data/ItemDB.lua`, with a header noting the build it was generated from.
+   - Filter, then write `BagChecker_Data/ItemDB.lua`, with a header noting the build it was generated from.
 6. **Filtering:** drop rows with empty names or placeholder or test names (for example names starting with `Deprecated`, `TEST`, `[PH]`, `OLD`, `Monster -`). For duplicate names, keep the highest item ID and record the others as alternates.
 
 ## Tooling (dev-only; needs your OK to install)
@@ -45,7 +45,7 @@ Proposed toolchain, all open source and run locally:
 |---|---|---|
 | Read local CASC storage, extract DB2 files | **TACTSharp** (.NET) — fallback **CascLib** (C, builds on macOS) | Needs the product code `wowf` and your install path. |
 | Decode DB2 → rows | **DBCD** (.NET) + **WoWDBDefs** | DBCD reads WDC-format DB2 files using the definitions. It can apply `DBCache.bin` hotfixes. |
-| Filter + write Lua | small script in `tools/itemdb/` | Outputs `BagCheck_Data/ItemDB.lua`. |
+| Filter + write Lua | small script in `tools/itemdb/` | Outputs `BagChecker_Data/ItemDB.lua`. |
 
 This needs the **.NET SDK** (`brew install dotnet`). The first implementation task is a spike that proves extraction works on your Mac before any addon code changes. If TACTSharp can't read the `wowf` product locally, we fall back to CascLib.
 
@@ -53,14 +53,14 @@ This needs the **.NET SDK** (`brew install dotnet`). The first implementation ta
 # Regenerate after a game patch (target shape; exact command settled in the spike)
 dotnet run --project tools/itemdb -- \
   --install "/Applications/World of Warcraft" --product wowf \
-  --out BagCheck_Data/ItemDB.lua
+  --out BagChecker_Data/ItemDB.lua
 ```
 
 ## Success Criteria
 
 1. `/bc add <name>` finds a consumable or trade good you have **never seen** on this client (test on a fresh character with an empty cache), for example `/bc add Elixir of the Mongoose`.
 2. The data file covers classes 0, 5 and 7 for build `1.60.1.71346`; the generated header records the build and the row count.
-3. `BagCheck_Data` is not loaded at login. It loads on first name lookup, with no Lua errors and no noticeable hitch (under 100 ms).
+3. `BagChecker_Data` is not loaded at login. It loads on first name lookup, with no Lua errors and no noticeable hitch (under 100 ms).
 4. `ItemDB.lua` is under 1 MB on disk.
 5. `ItemDB.Search` unit tests cover exact, prefix, substring, case and limit, and run in busted on a small fixture (not the full file).
 6. Regenerating from the same build produces a byte-identical file (stable sort by name, then ID).
@@ -84,6 +84,6 @@ dotnet run --project tools/itemdb -- \
 
 1. **Item classes:** 0 (Consumable), 5 (Reagent) and 7 (Trade Goods). Other classes are "ask first".
 2. **Tools:** OK to install the .NET SDK and use TACTSharp, DBCD and WoWDBDefs in `tools/` (dev-only).
-3. **Repo layout:** `BagCheck_Data/` lives in this repo next to the main addon, with a second AddOns link.
+3. **Repo layout:** `BagChecker_Data/` lives in this repo next to the main addon, with a second AddOns link.
 4. **Terms:** shipping item IDs, names and class or subclass is acceptable; no game assets.
 5. **Network (decided during DB2):** generation contacts Blizzard's official version service (Ribbit) and CDN for build metadata (a ~4 KB product config), because Forever's `.build.info` has no product-config entry. Item data still comes from the local install. Accepted; making it fully offline would mean patching TACTTool.

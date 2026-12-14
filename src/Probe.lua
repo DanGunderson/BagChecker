@@ -159,7 +159,7 @@ function Probe.Report()
 end
 
 -- /bc probe frames: run with bags open. Lists visible Baganator/Bagnon frames
--- and shows which frame BagCheck would dock to.
+-- and shows which frame BagChecker would dock to.
 local MAX_FRAME_LINES = 40
 
 function Probe.Frames()
@@ -196,7 +196,7 @@ function Probe.Frames()
     end
     print(("  %d visible Baganator/Bagnon frames"):format(shown))
     local target = ns.BagHook.FindOpenBag(true)
-    print("  BagCheck would dock to: " .. tostring(target and target:GetName()))
+    print("  BagChecker would dock to: " .. tostring(target and target:GetName()))
 end
 
 ns.commands.probe = function(arg)

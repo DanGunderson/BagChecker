@@ -27,14 +27,14 @@ describe("ListMenu", function()
     end)
 
     it("defines its popups", function()
-        assert.is_table(_G.StaticPopupDialogs.BAGCHECK_RENAME_LIST)
-        assert.is_table(_G.StaticPopupDialogs.BAGCHECK_DELETE_LIST)
-        assert.is_table(_G.StaticPopupDialogs.BAGCHECK_DELETE_LIST_ITEMS)
+        assert.is_table(_G.StaticPopupDialogs.BAGCHECKER_RENAME_LIST)
+        assert.is_table(_G.StaticPopupDialogs.BAGCHECKER_DELETE_LIST)
+        assert.is_table(_G.StaticPopupDialogs.BAGCHECKER_DELETE_LIST_ITEMS)
     end)
 
     it("words the Delete popups as a question naming the list", function()
-        local plain = _G.StaticPopupDialogs.BAGCHECK_DELETE_LIST
-        local items = _G.StaticPopupDialogs.BAGCHECK_DELETE_LIST_ITEMS
+        local plain = _G.StaticPopupDialogs.BAGCHECKER_DELETE_LIST
+        local items = _G.StaticPopupDialogs.BAGCHECKER_DELETE_LIST_ITEMS
         assert.are.equal('Are you sure you want to delete the "stuff" list?', plain.text:format("stuff"))
         assert.are.equal('Are you sure you want to delete the "stuff" list?\n\nDETAIL\n\n'
             .. "Move these items to another list or delete them altogether?",

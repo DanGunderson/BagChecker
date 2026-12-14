@@ -164,7 +164,7 @@ end
 local HELP = {
     { "/bc toggle (or /bc t)", "hide or show the checklist (bags closed: a floating checklist)" },
     { "/bc show", "show the checklist (bags closed: a floating checklist)" },
-    { "/bc hide", "hide the checklist; the BagCheck tab on your bags brings it back" },
+    { "/bc hide", "hide the checklist; the BagChecker tab on your bags brings it back" },
     { "/bc add <item> [min] [list]", "track an item: its name, ID or a shift-clicked link" },
     { "/bc remove <itemID>", "stop tracking an item" },
     { "/bc reset", "put a moved checklist back beside your bags" },
@@ -204,7 +204,7 @@ function Commands.Run(msg)
     end
 end
 
--- The line printed once at login (after the "BagCheck" prefix).
+-- The line printed once at login (after the "BagChecker" prefix).
 function Commands.LoginMessage(version)
     if version and version ~= "" then
         return ("v%s loaded. Type /bc for commands."):format(version)

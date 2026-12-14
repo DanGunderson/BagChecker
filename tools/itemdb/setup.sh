@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup for the BagCheck item database generator (dev-only).
+# One-time setup for the BagChecker item database generator (dev-only).
 # Fetches and builds TACTSharp's TACTTool, downloads the WoWDBDefs layouts,
 # and builds ItemDbTool. Safe to re-run.
 set -euo pipefail

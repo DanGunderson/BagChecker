@@ -4,9 +4,10 @@ exclude_files = { ".luarocks/" }
 
 -- Globals the addon defines.
 globals = {
-    "BagCheckDB",
-    "SLASH_BAGCHECK1",
-    "SLASH_BAGCHECK2",
+    "BagCheckerDB",
+    "BagChecker_ItemDB",
+    "SLASH_BAGCHECKER1",
+    "SLASH_BAGCHECKER2",
     "SlashCmdList",
     "StaticPopupDialogs",
 }

@@ -34,6 +34,7 @@ local bagItems = {}         -- cached on open and on bag changes
 local results = {}
 local selectedID
 local editing = false       -- the selected item is already tracked
+local locked = false        -- opened by the checklist's Edit: one item only
 local checked = {}          -- list name -> true, for the item being added/edited
 local rowPool, checkPool, presetPool = {}, {}, {}
 
@@ -343,12 +344,25 @@ local function OnSave()
     table.sort(lists)
     local where = #lists > 0 and table.concat(lists, ", ") or ns.Data.GENERAL
     local name = ns.ItemCache.NameOf(selectedID) or ("item #" .. selectedID)
-    ns.Print(("%s %s (min %d) in %s."):format(editing and "Updated" or "Added", name, min, where))
+    local verb = editing and "Updated" or "Added"
+    ns.Print(("%s %s (min %d) in %s."):format(verb, name, min, where))
 
     if ns.Checklist.frame and ns.Checklist.frame:IsShown() then
         ns.Checklist.Refresh()
     end
-    frame:Hide()
+    if locked then
+        frame:Hide()
+        return
+    end
+    -- Stay open for the next item: clear the selection and minimum, keep
+    -- the search and the ticked lists, and put the cursor back in search
+    -- with its text selected so typing starts a new search.
+    selectedID, editing = nil, false
+    frame.minBox:SetText("1")
+    frame.hint:SetText(("%s %s. Pick another item, or close the window."):format(verb, name))
+    Refresh()
+    frame.search:SetFocus()
+    frame.search:HighlightText()
 end
 
 ---------------------------------------------------------------------------
@@ -383,7 +397,7 @@ local function Label(parent, text, font)
 end
 
 local function Create()
-    local f = CreateFrame("Frame", "BagCheckAddFrame", UIParent, "BackdropTemplate")
+    local f = CreateFrame("Frame", "BagCheckerAddFrame", UIParent, "BackdropTemplate")
     f:SetSize(WIDTH, HEIGHT)
     f:SetPoint("CENTER")
     f:SetBackdrop(BACKDROP)
@@ -397,7 +411,7 @@ local function Create()
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     f:Hide()
     -- Escape closes the window.
-    table.insert(UISpecialFrames, "BagCheckAddFrame")
+    table.insert(UISpecialFrames, "BagCheckerAddFrame")
     frame = f
 
     f.title = Label(f, "Add item", "GameFontNormal")
@@ -533,13 +547,14 @@ local function Create()
 end
 
 -- Opens the window, empty; or with itemID given, with that item selected
--- (in edit mode if it's tracked). locked (the checklist's right-click Edit)
--- turns search off so only that item's minimum and lists can change.
-function AddFrame.Open(itemID, locked)
+-- (in edit mode if it's tracked). lockToItem (the checklist's right-click
+-- Edit) turns search off so only that item's minimum and lists can change,
+-- and Save then closes the window; otherwise it stays open for more items.
+function AddFrame.Open(itemID, lockToItem)
     if not frame then
         Create()
     end
-    locked = locked and itemID ~= nil
+    locked = (lockToItem and itemID ~= nil) and true or false
     editing = false
     ResetFields()
     frame:Show()

@@ -1,8 +1,0 @@
-## Interface: 16001
-## Title: BagCheck Data
-## Notes: Item name database for BagCheck. Loaded automatically when needed.
-## Version: 1.0.0
-## LoadOnDemand: 1
-## Dependencies: BagCheck
-
-ItemDB.lua

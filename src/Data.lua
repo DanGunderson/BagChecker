@@ -1,4 +1,4 @@
--- Pure data layer over the per-character BagCheckDB. No frames, no C_ APIs.
+-- Pure data layer over the per-character BagCheckerDB. No frames, no C_ APIs.
 local _, ns = ...
 
 local Data = {}

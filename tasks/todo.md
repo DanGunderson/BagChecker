@@ -457,6 +457,42 @@ Commands used below:
 
 ---
 
+### - [x] Task M8: Rename to BagChecker
+
+**Description:** "BagCheck" was taken on CurseForge, so the addon becomes **BagChecker** (2026-12-14). Renamed: `BagChecker.toc`, the `BagChecker_Data` folder and `.toc`, the saved variable `BagCheckerDB`, the database global `BagChecker_ItemDB`, frame and popup names, chat and UI text, `/bagchecker` (was `/bagcheck`; `/bc` stays), tests, packaging (`BagChecker-<version>.zip`), the database generator, README and specs. Task history above keeps the old name. Nothing was released as BagCheck, so players have nothing to migrate.
+
+**Acceptance criteria:**
+- [x] No "BagCheck" left outside the task history; the zip holds `BagChecker/` and `BagChecker_Data/`
+- [x] Loads in-game as BagChecker, finds items by name, and the login line and `/bc` help say BagChecker
+
+**Verification:**
+- [x] Tests and lint green (144 tests); zip builds
+- [x] Manual check: in-game, from new AddOns links
+
+**Dependencies:** none · **Files:** most files (mechanical rename) · **Scope:** S
+
+*Status 2026-12-14: rename done in the repo; AddOns links switched to BagChecker; test characters' saved lists copied (Dan-Gunderson kept its new BagChecker save). In-game checks passed.*
+
+---
+
+### - [x] Task M9: Keep the Add item window open after Save
+
+**Description:** Saving in the Add item window no longer closes it. The selection and minimum clear, the ticked lists and search text stay, the hint says what was added, and the search box gets focus with its text selected so typing starts a new search. Editing an item from the checklist's right-click **Edit** still closes on save.
+
+**Acceptance criteria:**
+- [x] Several items can be added in a row without reopening the window
+- [x] Right-click Edit still closes on save
+
+**Verification:**
+- [x] Tests and lint green (144 tests)
+- [x] Manual check: in-game
+
+**Dependencies:** M8 · **Files:** `src/AddFrame.lua`, `SPEC.md` · **Scope:** XS
+
+*Status 2026-12-14: code done; in-game checks passed.*
+
+---
+
 ### Checkpoint E: Modifications complete
 - [x] Spec manual checks 9–12 pass in-game (run in M2–M4)
 - [x] Tests and lint green (128 tests)

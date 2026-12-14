@@ -1,6 +1,6 @@
-# Spec: BagCheck — Inventory Checklist (WoW: Forever addon) — V1
+# Spec: BagChecker — Inventory Checklist (WoW: Forever addon) — V1
 
-Addon name: **BagCheck** (also the GitHub repo, AddOns folder, `.toc` and SavedVariables name). Renamed from "RaidReady" on 2026-12-12, before any release; old saved data is not migrated.
+Addon name: **BagChecker** (also the GitHub repo, AddOns folder, `.toc` and SavedVariables name). Renamed from "RaidReady" on 2026-12-12, and from "BagCheck" on 2026-12-14 (the name was taken on CurseForge), both before any release; old saved data is not migrated.
 
 ## Objective
 
@@ -19,6 +19,7 @@ A lightweight addon for **World of Warcraft: Forever** (launched Nov 2026; clien
    - pick one result;
    - set a **minimum amount** (default 1);
    - tick zero or more **lists** it belongs to. If I tick none, it goes in **General**. I create lists by typing a name, or by picking from presets: Forever's raids and the professions.
+   - save, and the window stays open for the next item: the selection and minimum clear, the ticked lists and the search stay, and the cursor returns to the search box. *(Added 2026-12-14; editing an item from the checklist's right-click menu still closes the window on save.)*
 4. **Status colours.** Each row shows icon, name, `have / min`, coloured:
    | State | Rule | Colour |
    |---|---|---|
@@ -35,17 +36,17 @@ A lightweight addon for **World of Warcraft: Forever** (launched Nov 2026; clien
    - **Rename** asks for the new name. Rules are the same as for new lists: not empty, not "General", and not the name of another list (case-insensitive). Items keep their place under the renamed list.
    - **Delete** asks *Are you sure you want to delete the "<list>" list?* If some items are tracked *only* in that list, the popup lists them, one per line (up to 10, then "...and N more"), asks *Move these items to another list or delete them altogether?*, and I choose each time: **Move items to General** (keep tracking them), **Remove items and list** (stop tracking them) or **Cancel**. Items that are also in other lists just lose this list either way. A list with no such items gets a plain Delete / Cancel.
    - "General" itself is not a real list and can't be renamed or deleted.
-10. **Hide and show with bags open.** The docked panel has a close (X) button. Closing it leaves a small **BagCheck** tab attached to the bag window; clicking the tab brings the panel back. `/bc toggle` with bags open does the same toggle, and `/bc show` / `/bc hide` do each half. The choice is remembered (across sessions) the next time I open my bags. *(Added 2026-12-13.)*
+10. **Hide and show with bags open.** The docked panel has a close (X) button. Closing it leaves a small **BagChecker** tab attached to the bag window; clicking the tab brings the panel back. `/bc toggle` with bags open does the same toggle, and `/bc show` / `/bc hide` do each half. The choice is remembered (across sessions) the next time I open my bags. *(Added 2026-12-13.)*
 11. **Move the panel.** I can drag the panel by its title bar to anywhere on screen. It then stays at that spot (remembered across sessions) instead of docking, but still shows and hides with my bags. Right-clicking the title bar and choosing **Dock to bags**, or `/bc reset`, docks it back. *(Added 2026-12-13.)*
 
 ## Tech Stack
 
 - **Language:** Lua 5.1 (WoW dialect: no `goto`, no `//`, no bitwise ops — use `bit`; no `require`/`io`/`os`). Load order is set by the `.toc`.
 - **Client API family:** modern Mainline (retail-style) client, **not** Classic. Classic globals like `GetItemInfo` are gone; use `C_Item.*`, `C_Container.*`.
-- **TOC:** `BagCheck.toc` with `## Interface: 16001`.
+- **TOC:** `BagChecker.toc` with `## Interface: 16001`.
 - **UI:** plain Lua-created frames (`CreateFrame` with `BackdropTemplate`, `ScrollBox`/`ScrollFrame` for lists). No XML unless needed. No external libraries (no Ace3) in V1.
-- **Persistence:** `## SavedVariablesPerCharacter: BagCheckDB`.
-- **Item database:** a second, load-on-demand addon, `BagCheck_Data` (`## LoadOnDemand: 1`, `## Dependencies: BagCheck`), defines the global `BagCheck_ItemDB`, a name → item ID table generated from the client's data files. Added by [SPEC-item-database.md](SPEC-item-database.md).
+- **Persistence:** `## SavedVariablesPerCharacter: BagCheckerDB`.
+- **Item database:** a second, load-on-demand addon, `BagChecker_Data` (`## LoadOnDemand: 1`, `## Dependencies: BagChecker`), defines the global `BagChecker_ItemDB`, a name → item ID table generated from the client's data files. Added by [SPEC-item-database.md](SPEC-item-database.md).
 - **Dev tooling (local only, not shipped):** LuaJIT, `busted` (unit tests), `luacheck` (lint).
 
 ### Key APIs (confirmed in-game 2026-12-12: client 1.60.1 build 71346, interface 16001, WOW_PROJECT_ID 18)
@@ -58,15 +59,15 @@ A lightweight addon for **World of Warcraft: Forever** (launched Nov 2026; clien
 | Count changes | `BAG_UPDATE_DELAYED` event |
 | Bag open/close | `hooksecurefunc` on `ToggleBackpack`, `ToggleBag`, `OpenAllBags`, `CloseAllBags`, `OpenBag`, `CloseBag`, `ToggleAllBags` (all fire on Forever, with or without Baganator). On the next frame, find a **visible** dock target: `ContainerFrameCombinedBags`, then `ContainerFrame1..N` (7 exist), then a Baganator/Bagnon inventory window (found by name with `EnumerateFrames`, cached, at most one scan per second). While the panel is shown, re-check 5×/s to catch Escape and re-flowing bags. |
 | Save | `ADDON_LOADED` (init DB), SavedVariables |
-| Item database | `C_AddOns.LoadAddOn("BagCheck_Data")` on first name lookup; `C_AddOns.IsAddOnLoaded` to check (confirmed in-game 2026-12-13) |
-| Name → ID lookup order | bags → `BagCheck_ItemDB` → client cache (`C_Item.GetItemInfoInstant` / `GetItemInfo`) for items newer than the database |
+| Item database | `C_AddOns.LoadAddOn("BagChecker_Data")` on first name lookup; `C_AddOns.IsAddOnLoaded` to check (confirmed in-game 2026-12-13) |
+| Name → ID lookup order | bags → `BagChecker_ItemDB` → client cache (`C_Item.GetItemInfoInstant` / `GetItemInfo`) for items newer than the database |
 
 All of the above were present in the `/rr probe` run; the Classic globals `GetItemCount`/`GetItemInfo` are gone, as expected. Live check: `C_Item.GetItemCount(6948)` returned 1 and `GetItemIconByID` returned 134414. Baganator's backpack window on Forever is `Baganator_SingleViewBackpackViewFrameblizzard` (the suffix is the skin name); docking to it is confirmed in-game. The Bagnon window name is a pattern guess (`^Bagnon` + "inventory"), not yet verified.
 
 ## Data Model
 
 ```lua
-BagCheckDB = {
+BagCheckerDB = {
   version = 1,
   lists = { "Hyjal Summit", "Alchemy" },        -- ordered; user-created (typed or picked from presets)
   items = {
@@ -100,10 +101,10 @@ busted
 luacheck src/ spec/      # settings in .luacheckrc
 
 # "Deploy" to the game for manual testing (macOS default install). Restart WoW after .toc changes.
-ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/BagCheck"
+ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/BagChecker"
 
 # In-game
-/bc                    -- list commands (same as /bc help). Also /bagcheck
+/bc                    -- list commands (same as /bc help). Also /bagchecker
 /bc toggle             -- bags open: hide/show the panel (remembered). Bags closed: toggle a floating panel. Short form: /bc t
 /bc show               -- show the panel (remembered). Bags closed: open a floating panel
 /bc hide               -- hide the panel (remembered; the bag-side tab brings it back). Closes a floating panel
@@ -125,8 +126,8 @@ tools/itemdb/generate.sh
 ## Project Structure
 
 ```
-BagCheck/
-  BagCheck.toc          → addon manifest (Interface, SavedVariables, file order)
+BagChecker/
+  BagChecker.toc          → addon manifest (Interface, SavedVariables, file order)
   src/
     Core.lua            → namespace, event dispatch, ADDON_LOADED/DB init, slash command
     Data.lua            → DB access: items, lists, presets, grouping (pure)
@@ -141,9 +142,9 @@ BagCheck/
     AddFrame.lua        → "Add item" window (planned)
     Probe.lua           → dev diagnostics (/bc probe)
   spec/                 → busted tests with a small WoW API stub
-BagCheck_Data/          → second addon folder (linked into AddOns separately)
-  BagCheck_Data.toc     → LoadOnDemand, depends on BagCheck
-  ItemDB.lua            → GENERATED name → ID table (BagCheck_ItemDB)
+BagChecker_Data/          → second addon folder (linked into AddOns separately)
+  BagChecker_Data.toc     → LoadOnDemand, depends on BagChecker
+  ItemDB.lua            → GENERATED name → ID table (BagChecker_ItemDB)
 tools/itemdb/           → dev-only generator (not shipped); see its README
 SPEC.md, SPEC-item-database.md, tasks/
 ```
@@ -164,7 +165,7 @@ function Status.Get(count, min)
 end
 ```
 
-- `local` everything; the only globals are `BagCheckDB`, the panel frame name and the slash command.
+- `local` everything; the only globals are `BagCheckerDB`, the panel frame name and the slash command.
 - PascalCase modules/functions, camelCase locals, UPPER_CASE constants.
 - WoW API calls live in thin adapters so `Data`, `Status`, docking choice and search filtering stay testable outside the game.
 - 4-space indent, no trailing whitespace; luacheck clean.
@@ -234,13 +235,13 @@ end
 - Edit and remove via right-click.
 - Dock left of bags, flipping right when off-screen.
 - One set of lists per character.
-- Name: **BagCheck** (renamed from RaidReady); start fresh, no data migration.
+- Name: **BagChecker** (renamed from RaidReady, then from BagCheck on 2026-12-14 because CurseForge already had a BagCheck); start fresh, no data migration.
 - Baganator and Bagnon docking are in V1 scope. Baganator confirmed in-game.
 - (2026-12-13) Lists can be renamed and deleted, from the checklist headers and the Add window. Deleting asks each time whether items only in that list move to General or are removed.
 - (2026-12-13) The docked panel has an X button plus a bag-side tab to reopen it; `/bc toggle` toggles it while bags are open. Hidden state is remembered.
 - (2026-12-13) The panel can be dragged anywhere and keeps that spot (still tied to bags opening and closing); **Dock to bags** / `/bc reset` re-docks. Hidden state and position are per character, like the lists.
 - (2026-12-14) A bare `/bc` lists the commands, so players can find them; the panel toggle moved to `/bc toggle` (short form `/bc t`), with `/bc show` and `/bc hide` added.
-- (2026-12-14) At login (and after `/reload`) BagCheck prints one chat line: *BagCheck v<version> loaded. Type /bc for commands.* No option to turn it off for now.
+- (2026-12-14) At login (and after `/reload`) BagChecker prints one chat line: *BagChecker v<version> loaded. Type /bc for commands.* No option to turn it off for now.
 - (2026-12-14) Licence changed from AGPL v3 to GPL v3 before first publishing: AGPL's network clause doesn't apply to a client addon, and GPL v3 is the common copyleft choice for addons. Copyright line names DanGunderson.
 
 ## Assumptions (surfaced)
@@ -251,4 +252,4 @@ end
 4. One minimum per item regardless of how many lists it's in.
 5. English-only UI.
 6. Lists are stored per character, so a list made on one character doesn't appear on another.
-7. Slash command `/bc` doesn't clash with another popular addon; `/bagcheck` always works.
+7. Slash command `/bc` doesn't clash with another popular addon; `/bagchecker` always works.

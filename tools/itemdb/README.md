@@ -1,6 +1,6 @@
 # Item database generator (dev-only)
 
-Builds `BagCheck_Data/ItemDB.lua`, BagCheck's name → item ID table, from your local **WoW: Forever** install. Nothing here ships to players. See [SPEC-item-database.md](../../SPEC-item-database.md).
+Builds `BagChecker_Data/ItemDB.lua`, BagChecker's name → item ID table, from your local **WoW: Forever** install. Nothing here ships to players. See [SPEC-item-database.md](../../SPEC-item-database.md).
 
 ## What it does
 
@@ -11,7 +11,7 @@ Builds `BagCheck_Data/ItemDB.lua`, BagCheck's name → item ID table, from your 
    - Drops placeholder and internal names (`Deprecated …`, `[PH] …`, `Test Item`, `… NYI`, and so on).
    - Groups names case-insensitively, keeping the highest ID as primary and the rest as alternates.
    - Sorts by byte order, so Lua can binary-search it.
-   - Writes the global `BagCheck_ItemDB`.
+   - Writes the global `BagChecker_ItemDB`.
 
 ## Setup (once)
 
@@ -27,7 +27,7 @@ tools/itemdb/generate.sh                 # with hotfixes (recommended)
 tools/itemdb/generate.sh --no-hotfixes   # client files only
 ```
 
-Run it with the game closed or open; it only reads the install. Then check the diff of `BagCheck_Data/ItemDB.lua`: its header records the build, the hotfix cache size and date, and the counts.
+Run it with the game closed or open; it only reads the install. Then check the diff of `BagChecker_Data/ItemDB.lua`: its header records the build, the hotfix cache size and date, and the counts.
 
 To review what the filter dropped:
 

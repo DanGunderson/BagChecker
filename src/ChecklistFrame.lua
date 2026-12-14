@@ -39,7 +39,7 @@ local function OnAddClicked()
 end
 
 function Checklist.Create()
-    local f = CreateFrame("Frame", "BagCheckPanel", UIParent, "BackdropTemplate")
+    local f = CreateFrame("Frame", "BagCheckerPanel", UIParent, "BackdropTemplate")
     f:SetSize(WIDTH, MIN_HEIGHT)
     f:SetBackdrop(BACKDROP)
     f:SetBackdropColor(0, 0, 0, 0.85)
@@ -49,7 +49,7 @@ function Checklist.Create()
 
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     f.title:SetPoint("TOPLEFT", PADDING, -PADDING)
-    f.title:SetText("BagCheck")
+    f.title:SetText("BagChecker")
 
     -- Floating: closes the panel. Docked: hides it, leaving the tab.
     f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
@@ -104,13 +104,13 @@ function Checklist.Create()
         Checklist.SavePosition()
     end)
     f.titleBar:SetScript("OnClick", function(self)
-        ns.Menu.Show(self, "BagCheck", {
+        ns.Menu.Show(self, "BagChecker", {
             { text = "Dock to bags", onClick = Checklist.ResetPosition },
         })
     end)
     f.titleBar:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("BagCheck")
+        GameTooltip:SetText("BagChecker")
         GameTooltip:AddLine("Drag to move. Right-click to dock to bags.", 0.8, 0.8, 0.8)
         GameTooltip:Show()
     end)
@@ -135,7 +135,7 @@ end
 -- The small tab shown beside the bags while the docked panel is hidden.
 -- Anchored to the bag window only; the bag frame itself is never touched.
 function Checklist.CreateTab()
-    local tab = CreateFrame("Button", "BagCheckTab", UIParent, "BackdropTemplate")
+    local tab = CreateFrame("Button", "BagCheckerTab", UIParent, "BackdropTemplate")
     tab:SetSize(TAB_WIDTH, TAB_HEIGHT)
     tab:SetBackdrop(BACKDROP)
     tab:SetBackdropColor(0, 0, 0, 0.85)
@@ -143,12 +143,12 @@ function Checklist.CreateTab()
     tab:Hide()
     tab.text = tab:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     tab.text:SetPoint("CENTER")
-    tab.text:SetText("BagCheck")
+    tab.text:SetText("BagChecker")
     tab:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
     tab:SetScript("OnClick", function() Checklist.SetHidden(false) end)
     tab:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText("Show BagCheck")
+        GameTooltip:SetText("Show BagChecker")
         GameTooltip:Show()
     end)
     tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -210,7 +210,7 @@ local function ItemName(id)
     return ns.ItemCache.NameOf(id) or ("item #" .. id)
 end
 
-StaticPopupDialogs["BAGCHECK_REMOVE_ITEM"] = {
+StaticPopupDialogs["BAGCHECKER_REMOVE_ITEM"] = {
     text = "Stop tracking %s?",
     button1 = "Remove",
     button2 = "Cancel",
@@ -235,7 +235,7 @@ local function ItemRow_OnClick(self, button)
     ns.Menu.Show(self, ItemName(id), {
         { text = "Edit", onClick = function() ns.AddFrame.Open(id, true) end },
         { text = "Remove", onClick = function()
-            StaticPopup_Show("BAGCHECK_REMOVE_ITEM", ItemName(id), nil, id)
+            StaticPopup_Show("BAGCHECKER_REMOVE_ITEM", ItemName(id), nil, id)
         end },
     })
 end

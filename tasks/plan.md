@@ -83,6 +83,8 @@ Full task detail with acceptance criteria is in [todo.md](todo.md).
 - [x] Task M5: `/bc` shows help; `/bc toggle` (`/bc t`), `/bc show`, `/bc hide` (added 2026-12-14)
 - [x] Task M6: Name the items in the Delete list popup (added 2026-12-14)
 - [x] Task M7: Login message (added 2026-12-14)
+- [x] Task M8: Rename to BagChecker (BagCheck was taken on CurseForge; added 2026-12-14)
+- [x] Task M9: Keep the Add item window open after Save (added 2026-12-14)
 
 M2 and M3 both depend only on M1; M4 builds on M3. They share `ChecklistFrame.lua`, so they run one at a time.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate BagCheck_Data/ItemDB.lua from the local WoW: Forever install.
+# Regenerate BagChecker_Data/ItemDB.lua from the local WoW: Forever install.
 # Usage: tools/itemdb/generate.sh [--no-hotfixes]
 # Env:   WOW_INSTALL (default /Applications/World of Warcraft), WOW_PRODUCT (default wowf)
 set -euo pipefail
@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 
 INSTALL="${WOW_INSTALL:-/Applications/World of Warcraft}"
 PRODUCT="${WOW_PRODUCT:-wowf}"
-OUT="../../BagCheck_Data/ItemDB.lua"
+OUT="../../BagChecker_Data/ItemDB.lua"
 HOTFIXES="$INSTALL/_forever_/Cache/ADB/enUS/DBCache.bin"
 if [ "${1:-}" = "--no-hotfixes" ]; then
     HOTFIXES="none"

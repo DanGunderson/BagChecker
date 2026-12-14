@@ -1,7 +1,7 @@
 describe("ItemDB", function()
     local ItemDB
 
-    -- Same shape as the generated BagCheck_Data/ItemDB.lua, sorted by name.
+    -- Same shape as the generated BagChecker_Data/ItemDB.lua, sorted by name.
     local FIXTURE = {
         build = "test",
         names = {

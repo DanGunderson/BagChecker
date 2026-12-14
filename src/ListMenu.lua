@@ -101,7 +101,7 @@ local function EditBoxOf(popup)
     return (popup.GetEditBox and popup:GetEditBox()) or popup.editBox or popup.EditBox
 end
 
-StaticPopupDialogs["BAGCHECK_RENAME_LIST"] = {
+StaticPopupDialogs["BAGCHECKER_RENAME_LIST"] = {
     text = "Rename the list %s:",
     button1 = "Rename",
     button2 = "Cancel",
@@ -132,7 +132,7 @@ StaticPopupDialogs["BAGCHECK_RENAME_LIST"] = {
     preferredIndex = 3,
 }
 
-StaticPopupDialogs["BAGCHECK_DELETE_LIST"] = {
+StaticPopupDialogs["BAGCHECKER_DELETE_LIST"] = {
     text = 'Are you sure you want to delete the "%s" list?',
     button1 = "Delete",
     button2 = "Cancel",
@@ -149,7 +149,7 @@ local function RemoveItems(self, data)
     ListMenu.Delete(data or self.data, true)
 end
 
-StaticPopupDialogs["BAGCHECK_DELETE_LIST_ITEMS"] = {
+StaticPopupDialogs["BAGCHECKER_DELETE_LIST_ITEMS"] = {
     text = 'Are you sure you want to delete the "%s" list?\n\n%s\n\n'
         .. "Move these items to another list or delete them altogether?",
     button1 = "Move items to General",
@@ -169,9 +169,9 @@ StaticPopupDialogs["BAGCHECK_DELETE_LIST_ITEMS"] = {
 local function ShowDelete(name)
     local kind, detail = ListMenu.DeletePrompt(name)
     if kind == "plain" then
-        StaticPopup_Show("BAGCHECK_DELETE_LIST", name, nil, name)
+        StaticPopup_Show("BAGCHECKER_DELETE_LIST", name, nil, name)
     else
-        StaticPopup_Show("BAGCHECK_DELETE_LIST_ITEMS", name, detail, name)
+        StaticPopup_Show("BAGCHECKER_DELETE_LIST_ITEMS", name, detail, name)
     end
 end
 
@@ -220,7 +220,7 @@ function ListMenu.Open(anchor, name)
     end
     ns.Menu.Show(anchor, name, {
         { text = "Rename", onClick = function()
-            StaticPopup_Show("BAGCHECK_RENAME_LIST", name, nil, name)
+            StaticPopup_Show("BAGCHECKER_RENAME_LIST", name, nil, name)
         end },
         { text = "Delete", onClick = function() AskDelete(name) end },
     })

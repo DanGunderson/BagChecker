@@ -1,5 +1,5 @@
 -- Thin adapter over C_Item: names, icons, bag counts, and async loading.
--- Names aren't stored in BagCheckDB; they come from the client cache, which
+-- Names aren't stored in BagCheckerDB; they come from the client cache, which
 -- may not hold an item until we ask the server for it.
 local _, ns = ...
 
@@ -38,7 +38,7 @@ function ItemCache.CountOf(id)
 end
 
 -- Finds an item ID by exact name (case-insensitive). Checks the bags first,
--- then the bundled item database (loading BagCheck_Data on first use), then
+-- then the bundled item database (loading BagChecker_Data on first use), then
 -- the client's item cache for items newer than the database. Returns nil
 -- when not found.
 function ItemCache.FindByName(name)

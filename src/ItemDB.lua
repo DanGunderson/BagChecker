@@ -1,4 +1,4 @@
--- Name → item ID lookup over the bundled database (BagCheck_Data addon).
+-- Name → item ID lookup over the bundled database (BagChecker_Data addon).
 -- The data addon is load-on-demand: Ensure() loads it on first use. Lookup
 -- and search are pure over the data table, so they're tested outside WoW.
 local _, ns = ...
@@ -6,10 +6,10 @@ local _, ns = ...
 local ItemDB = {}
 ns.ItemDB = ItemDB
 
-local DATA_ADDON = "BagCheck_Data"
+local DATA_ADDON = "BagChecker_Data"
 local DEFAULT_LIMIT = 20
 
-local data          -- the BagCheck_ItemDB table, once loaded
+local data          -- the BagChecker_ItemDB table, once loaded
 local byName        -- lowercase name -> index into data arrays
 local attempted = false
 
@@ -19,13 +19,13 @@ end
 
 -- In WoW: load the data addon (if needed) and return its global table.
 local function DefaultLoader()
-    if not _G.BagCheck_ItemDB then
+    if not _G.BagChecker_ItemDB then
         local loadAddOn = (C_AddOns and C_AddOns.LoadAddOn) or _G.LoadAddOn
         if loadAddOn then
             loadAddOn(DATA_ADDON)
         end
     end
-    return _G.BagCheck_ItemDB
+    return _G.BagChecker_ItemDB
 end
 
 local loader = DefaultLoader
