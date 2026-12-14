@@ -48,3 +48,11 @@ ns.RegisterEvent("ADDON_LOADED", function(name)
     ns.Checklist.Create()
     ns.BagHook.Init()
 end)
+
+-- One line in chat at login (and after /reload) so players know BagCheck
+-- is on and where its commands are. Chat is ready by PLAYER_LOGIN.
+ns.RegisterEvent("PLAYER_LOGIN", function()
+    local getMeta = C_AddOns and C_AddOns.GetAddOnMetadata
+    local version = getMeta and getMeta(ADDON_NAME, "Version")
+    ns.Print(ns.Commands.LoginMessage(version))
+end)

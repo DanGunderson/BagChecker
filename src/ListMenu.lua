@@ -40,17 +40,40 @@ function ListMenu.Rename(old, new)
     return true
 end
 
+local MAX_NAMES = 10   -- names listed in the Delete popup before "and N more"
+
+local NAME_WAIT = 1     -- s: longest wait for item names before showing it
+
 -- How the Delete prompt should look: "plain" when no item would be left
--- without a list, else "items" plus a sentence saying how many.
+-- without a list, else "items" plus text saying how many and naming them
+-- (sorted, one per line). The third value counts names not loaded yet
+-- (shown as "item #ID"); asking for them starts loading them.
 function ListMenu.DeletePrompt(name)
-    local count = #ns.Data.ItemsOnlyIn(name)
+    local ids = ns.Data.ItemsOnlyIn(name)
+    local count = #ids
     if count == 0 then
         return "plain"
     end
-    if count == 1 then
-        return "items", "1 item is only in this list."
+    local names, loading = {}, 0
+    for i, id in ipairs(ids) do
+        names[i] = ns.ItemCache.NameOf(id)
+        if not names[i] then
+            loading = loading + 1
+            names[i] = "item #" .. id
+        end
     end
-    return "items", ("%d items are only in this list."):format(count)
+    table.sort(names, function(a, b) return a:lower() < b:lower() end)
+
+    local shown = {}
+    for i = 1, math.min(count, MAX_NAMES) do
+        shown[#shown + 1] = names[i]   -- no bullets: popup text is centred
+    end
+    if count > MAX_NAMES then
+        shown[#shown + 1] = ("...and %d more"):format(count - MAX_NAMES)
+    end
+    local heading = count == 1 and "1 item is only in this list:"
+        or ("%d items are only in this list:"):format(count)
+    return "items", heading .. "\n\n" .. table.concat(shown, "\n"), loading
 end
 
 function ListMenu.Delete(name, removeItems)
@@ -110,7 +133,7 @@ StaticPopupDialogs["BAGCHECK_RENAME_LIST"] = {
 }
 
 StaticPopupDialogs["BAGCHECK_DELETE_LIST"] = {
-    text = "Delete the list %s?",
+    text = 'Are you sure you want to delete the "%s" list?',
     button1 = "Delete",
     button2 = "Cancel",
     OnAccept = function(self, data)
@@ -127,10 +150,11 @@ local function RemoveItems(self, data)
 end
 
 StaticPopupDialogs["BAGCHECK_DELETE_LIST_ITEMS"] = {
-    text = "Delete the list %s?\n\n%s",
-    button1 = "Move to General",
+    text = 'Are you sure you want to delete the "%s" list?\n\n%s\n\n'
+        .. "Move these items to another list or delete them altogether?",
+    button1 = "Move items to General",
     button2 = "Cancel",
-    button3 = "Remove items",
+    button3 = "Remove items and list",
     OnAccept = function(self, data)
         ListMenu.Delete(data or self.data, false)
     end,
@@ -142,13 +166,51 @@ StaticPopupDialogs["BAGCHECK_DELETE_LIST_ITEMS"] = {
     preferredIndex = 3,
 }
 
-local function AskDelete(name)
+local function ShowDelete(name)
     local kind, detail = ListMenu.DeletePrompt(name)
     if kind == "plain" then
         StaticPopup_Show("BAGCHECK_DELETE_LIST", name, nil, name)
     else
         StaticPopup_Show("BAGCHECK_DELETE_LIST_ITEMS", name, detail, name)
     end
+end
+
+-- The popup's text is fixed once shown, so when item names are still
+-- loading from the server, wait for them (at most NAME_WAIT) first.
+local waitingFor            -- list name whose Delete popup is waiting
+local listening = false
+
+local function ShowWaiting()
+    local name = waitingFor
+    waitingFor = nil
+    if name then
+        ShowDelete(name)
+    end
+end
+
+local function AskDelete(name)
+    local _, _, loading = ListMenu.DeletePrompt(name)
+    if not loading or loading == 0 then
+        ShowDelete(name)
+        return
+    end
+    if not listening then
+        listening = true
+        ns.ItemCache.OnLoaded(function()
+            if waitingFor then
+                local _, _, still = ListMenu.DeletePrompt(waitingFor)
+                if still == 0 then
+                    ShowWaiting()
+                end
+            end
+        end)
+    end
+    waitingFor = name
+    C_Timer.After(NAME_WAIT, function()
+        if waitingFor == name then
+            ShowWaiting()
+        end
+    end)
 end
 
 -- Opens the menu for a list, below anchor. Does nothing for General.

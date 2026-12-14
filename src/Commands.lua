@@ -203,3 +203,11 @@ function Commands.Run(msg)
         Commands.ShowHelp()
     end
 end
+
+-- The line printed once at login (after the "BagCheck" prefix).
+function Commands.LoginMessage(version)
+    if version and version ~= "" then
+        return ("v%s loaded. Type /bc for commands."):format(version)
+    end
+    return "loaded. Type /bc for commands."
+end

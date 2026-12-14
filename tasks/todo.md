@@ -423,6 +423,40 @@ Commands used below:
 
 ---
 
+### - [x] Task M6: Name the items in the Delete list popup
+
+**Description:** When a list being deleted has items tracked only in it, the popup names them below the count, one per line (no bullets: the popup centres its text, so they wouldn't line up): sorted, at most 10, then "...and N more". Wording (2026-12-14): *Are you sure you want to delete the "<list>" list?*, the names, then *Move these items to another list or delete them altogether?*; buttons **Move items to General**, **Remove items and list**, **Cancel**. The plain popup uses the same question. Names come from the item cache; names not loaded yet are requested and the popup waits for them (at most 1 s), else shows "item #ID".
+
+**Acceptance criteria:**
+- [x] One item, several items and more than 10 items all read correctly
+
+**Verification:**
+- [x] Tests pass (`spec/listmenu_spec.lua`)
+- [x] Manual check: spec manual check 10, reading the names in the popup
+
+**Dependencies:** M2 · **Files:** `src/ListMenu.lua`, `spec/listmenu_spec.lua`, `SPEC.md` · **Scope:** XS
+
+*Done 2026-12-14: first in-game try showed IDs (names not loaded yet), fixed by waiting for names; popup reworded, bullets dropped (centred text). Names show in-game; 144 tests pass, lint clean.*
+
+---
+
+### - [x] Task M7: Login message
+
+**Description:** On `PLAYER_LOGIN` (so also after `/reload`), print one line: *BagCheck v<version> loaded. Type /bc for commands.* The version comes from the `.toc`; without one the line just says "loaded".
+
+**Acceptance criteria:**
+- [x] The line appears once at login and after `/reload`, with the `.toc` version
+
+**Verification:**
+- [x] Tests pass (`Commands.LoginMessage`)
+- [x] Manual check: log in and `/reload`
+
+**Dependencies:** M5 · **Files:** `src/Commands.lua`, `src/Core.lua`, `spec/commands_spec.lua`, `SPEC.md` · **Scope:** XS
+
+*Done 2026-12-14: 144 tests pass, lint clean; shows once at login and after `/reload`.*
+
+---
+
 ### Checkpoint E: Modifications complete
 - [x] Spec manual checks 9–12 pass in-game (run in M2–M4)
 - [x] Tests and lint green (128 tests)

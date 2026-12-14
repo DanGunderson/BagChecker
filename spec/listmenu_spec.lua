@@ -7,6 +7,11 @@ describe("ListMenu", function()
         ns = {
             Print = function(msg) printed[#printed + 1] = msg end,
             Checklist = {},
+            ItemCache = {
+                NameOf = function(id)
+                    return ({ [13444] = "Major Mana Potion", [13452] = "Elixir of the Mongoose" })[id]
+                end,
+            },
             AddFrame = {
                 OnListChanged = function(old, new)
                     changes[#changes + 1] = { old = old, new = new }
@@ -25,6 +30,17 @@ describe("ListMenu", function()
         assert.is_table(_G.StaticPopupDialogs.BAGCHECK_RENAME_LIST)
         assert.is_table(_G.StaticPopupDialogs.BAGCHECK_DELETE_LIST)
         assert.is_table(_G.StaticPopupDialogs.BAGCHECK_DELETE_LIST_ITEMS)
+    end)
+
+    it("words the Delete popups as a question naming the list", function()
+        local plain = _G.StaticPopupDialogs.BAGCHECK_DELETE_LIST
+        local items = _G.StaticPopupDialogs.BAGCHECK_DELETE_LIST_ITEMS
+        assert.are.equal('Are you sure you want to delete the "stuff" list?', plain.text:format("stuff"))
+        assert.are.equal('Are you sure you want to delete the "stuff" list?\n\nDETAIL\n\n'
+            .. "Move these items to another list or delete them altogether?",
+            items.text:format("stuff", "DETAIL"))
+        assert.are.same({ "Move items to General", "Remove items and list", "Cancel" },
+            { items.button1, items.button3, items.button2 })
     end)
 
     describe("Rename", function()
@@ -61,13 +77,41 @@ describe("ListMenu", function()
             assert.are.equal("plain", ns.ListMenu.DeletePrompt("Alchemy"))
         end)
 
-        it("counts items only in that list", function()
-            Data.AddItem(1, 1, { Alchemy = true })
-            assert.are.same({ "items", "1 item is only in this list." },
+        it("names the one item only in that list", function()
+            Data.AddItem(13444, 1, { Alchemy = true })
+            assert.are.same({ "items", "1 item is only in this list:\n\nMajor Mana Potion", 0 },
                 { ns.ListMenu.DeletePrompt("Alchemy") })
-            Data.AddItem(2, 1, { Alchemy = true })
-            assert.are.same({ "items", "2 items are only in this list." },
+        end)
+
+        it("names several items, sorted, one per line", function()
+            Data.AddItem(13444, 1, { Alchemy = true })
+            Data.AddItem(13452, 1, { Alchemy = true })
+            Data.AddItem(99999, 1, { Alchemy = true })
+            assert.are.same({ "items",
+                "3 items are only in this list:\n\nElixir of the Mongoose\nitem #99999\nMajor Mana Potion", 1 },
                 { ns.ListMenu.DeletePrompt("Alchemy") })
+        end)
+
+        it("says how many names are still loading", function()
+            Data.AddItem(13444, 1, { Alchemy = true })
+            Data.AddItem(99999, 1, { Alchemy = true })
+            local _, _, loading = ns.ListMenu.DeletePrompt("Alchemy")
+            assert.are.equal(1, loading)
+        end)
+
+        it("shows at most ten names, then how many more", function()
+            for id = 1, 12 do
+                Data.AddItem(id, 1, { Alchemy = true })
+            end
+            local _, detail = ns.ListMenu.DeletePrompt("Alchemy")
+            local lines = {}
+            for line in detail:gmatch("[^\n]+") do
+                lines[#lines + 1] = line
+            end
+            assert.are.equal(12, #lines)   -- count line, 10 names, "...and 2 more"
+            assert.are.equal("12 items are only in this list:", lines[1])
+            assert.are.equal("item #1", lines[2])
+            assert.are.equal("...and 2 more", lines[12])
         end)
     end)
 

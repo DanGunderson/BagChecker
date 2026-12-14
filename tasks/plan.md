@@ -81,6 +81,8 @@ Full task detail with acceptance criteria is in [todo.md](todo.md).
 - [x] Task M3: Hide/show the panel with bags open (X button, bag-side tab, `/bc`)
 - [x] Task M4: Drag the panel to a remembered spot; Dock to bags / `/bc reset`
 - [x] Task M5: `/bc` shows help; `/bc toggle` (`/bc t`), `/bc show`, `/bc hide` (added 2026-12-14)
+- [x] Task M6: Name the items in the Delete list popup (added 2026-12-14)
+- [x] Task M7: Login message (added 2026-12-14)
 
 M2 and M3 both depend only on M1; M4 builds on M3. They share `ChecklistFrame.lua`, so they run one at a time.
 

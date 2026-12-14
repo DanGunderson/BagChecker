@@ -183,3 +183,20 @@ describe("Commands.HelpLines", function()
         assert.is_truthy(text:find("right-click", 1, true))
     end)
 end)
+
+describe("Commands.LoginMessage", function()
+    local Commands
+
+    before_each(function()
+        Commands = LoadAddonFile("src/Commands.lua", { commands = {} }).Commands
+    end)
+
+    it("names the version and points to /bc", function()
+        assert.are.equal("v0.1.0 loaded. Type /bc for commands.", Commands.LoginMessage("0.1.0"))
+    end)
+
+    it("leaves the version out when there isn't one", function()
+        assert.are.equal("loaded. Type /bc for commands.", Commands.LoginMessage(nil))
+        assert.are.equal("loaded. Type /bc for commands.", Commands.LoginMessage(""))
+    end)
+end)
