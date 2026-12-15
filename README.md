@@ -56,7 +56,7 @@ BagChecker docks to the Blizzard bags (combined or separate) and to **Baganator*
 
 - **Bags only.** Counts don't include your bank or other characters.
 - **English item names.** Search uses the bundled database, which is enUS only.
-- **Database coverage.** The database holds consumables, reagents and trade goods. For anything else, shift-click its link or enter its item ID.
+- **Database coverage.** The database holds consumables, reagents (including class spell reagents), trade goods and stackable quest materials (such as Blood of Heroes), but not items that exist only during a quest. For anything else, shift-click its link or enter its item ID.
 - **Baganator skins.** After changing Baganator's skin, `/reload` so BagChecker finds the new bag window.
 
 ## Development

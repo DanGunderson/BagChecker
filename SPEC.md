@@ -15,7 +15,7 @@ A lightweight addon for **World of Warcraft: Forever** (launched Nov 2026; clien
 1. **Panel follows bags.** When I open my bags, the checklist appears docked to the left of the bag window (the combined bag, the leftmost open bag, or the Baganator / Bagnon inventory window; flips to the right if it would go off-screen). Works with Blizzard bags (Combined Bags on or off) and with the Baganator and Bagnon addons. When I close my bags, it hides.
 2. **Starts empty.** On first use the panel shows only an **Add item** button at the top (plus a short "nothing tracked yet" hint).
 3. **Add an item.** Clicking **Add item** opens a second window where I:
-   - search for an item and see results with **icon + name**. Results come from items in my bags and from the bundled item database (all consumables, reagents and trade goods in the game), filtered by name as I type. I can also shift-click an item link (from chat, the AH or a tooltip) into the search box, or type an item ID, for anything else;
+   - search for an item and see results with **icon + name**. Results come from items in my bags and from the bundled item database (consumables, reagents including class spell reagents, trade goods and stackable quest materials), filtered by name as I type. I can also shift-click an item link (from chat, the AH or a tooltip) into the search box, or type an item ID, for anything else;
    - pick one result;
    - set a **minimum amount** (default 1);
    - tick zero or more **lists** it belongs to. If I tick none, it goes in **General**. I create lists by typing a name, or by picking from presets: Forever's raids and the professions.
@@ -214,7 +214,7 @@ end
 - Bank / reagent-bank / alt counts — V1 is "what's in my bags now".
 - Buff/aura checking (is the flask *active*?) — different problem, and aura data may be restricted in combat on Forever.
 - Docking to bag addons other than Baganator and Bagnon; the floating panel (`/bc toggle` / `/bc show`) covers them for V1.
-- Item database coverage beyond consumables, reagents and trade goods (gear, recipes, quest items). Ask first.
+- Item database coverage beyond consumables, reagents, trade goods and stackable quest materials (gear, recipes, quest-bound items). Ask first.
 - Localised item names (the database is enUS only).
 - Sharing lists / group-wide checks of other players.
 - Per-list minimums (one min per item in V1).
@@ -231,7 +231,7 @@ end
 
 ## Decisions (resolved 2026-12-12)
 
-- Search: bag contents + bundled item database (classes 0/5/7, generated from the client) + shift-clicked item links + item IDs. (Database added 2026-12-13.)
+- Search: bag contents + bundled item database (classes 0/5/7 plus stackable, not quest-bound class 12 items and stackable class 15 reagents, generated from the client) + shift-clicked item links + item IDs. (Database added 2026-12-13.)
 - Sections are user-named lists, with raid and profession presets to pick from; nothing is pre-created.
 - Green at count ≥ min; minimum only, no maximum.
 - Edit and remove via right-click.

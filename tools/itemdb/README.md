@@ -7,9 +7,11 @@ Builds `BagChecker_Data/ItemDB.lua`, BagChecker's name → item ID table, from y
 1. **Extract:** [TACTSharp](https://github.com/wowdev/TACTSharp)'s `TACTTool` reads the local CASC storage for product `wowf` and extracts `ItemSparse.db2` (FileDataID 1572924, names) and `Item.db2` (841626, class/subclass).
 2. **Decode:** [DBCD](https://github.com/wowdev/DBCD) decodes them with the [WoWDBDefs](https://github.com/wowdev/WoWDBDefs) layouts, then applies the client's hotfix cache (`_forever_/Cache/ADB/enUS/DBCache.bin`).
 3. **Filter and write** (`ItemDbTool`):
-   - Keeps classes 0 (Consumable), 5 (Reagent) and 7 (Trade Goods).
+   - Keeps classes 0 (Consumable), 5 (Reagent) and 7 (Trade Goods), plus class 12 (Quest) items that stack and aren't quest-bound (`Stackable` > 1, `Bonding` ≠ 4).
+   - Keeps class 15 (Miscellaneous) items of subclass 1 (Reagent) that stack: class spell reagents and some materials.
+   - Adds a few more by ID: `extraIds` in `Program.cs`. It warns if one is missing from the game data.
    - Drops placeholder and internal names (`Deprecated …`, `[PH] …`, `Test Item`, `… NYI`, and so on).
-   - Groups names case-insensitively, keeping the highest ID as primary and the rest as alternates.
+   - Groups names case-insensitively, keeping the highest ID as primary (regular items before quest items) and the rest as alternates.
    - Sorts by byte order, so Lua can binary-search it.
    - Writes the global `BagChecker_ItemDB`.
 

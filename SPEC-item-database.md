@@ -20,6 +20,8 @@ See [SPEC.md](SPEC.md) → User story 3 and Commands. Name lookup checks the bag
    - Consumable (class 0): potions, elixirs, flasks, food, scrolls, bandages.
    - Reagent (class 5).
    - Trade Goods / Tradeskill (class 7): herbs, ore, cloth, leather, enchanting mats, crafted parts.
+   - Quest (class 12), only items that stack and aren't quest-bound (added 2026-12-15).
+   - Miscellaneous (class 15), only stackable reagents and a few items by ID (added 2026-12-15).
    - Recipes and equipment are **not** included.
 2. **It's a separate load-on-demand addon**, `BagChecker_Data` (folder `BagChecker_Data/`, `## LoadOnDemand: 1`, `## Dependencies: BagChecker`). It only takes memory the first time you search by name, not at login.
 3. **Lookup order** for a typed name:
@@ -83,6 +85,8 @@ dotnet run --project tools/itemdb -- \
 ## Decisions (2026-12-13)
 
 1. **Item classes:** 0 (Consumable), 5 (Reagent) and 7 (Trade Goods). Other classes are "ask first".
+   - *Added 2026-12-15:* class 12 (Quest) items that stack and aren't quest-bound. The game files some crafting materials there, such as Blood of Heroes and Skin of Shadow. Quest-bound items stay out, since they exist only during their quest.
+   - *Added 2026-12-15:* class 15 (Miscellaneous) reagents (subclass 1) that stack, such as Arcane Powder, Symbol of Kings and Golem Heart, plus six items listed by ID in the generator, such as Blinding Powder and Soul Shard. The rest of that class is mostly vendor junk.
 2. **Tools:** OK to install the .NET SDK and use TACTSharp, DBCD and WoWDBDefs in `tools/` (dev-only).
 3. **Repo layout:** `BagChecker_Data/` lives in this repo next to the main addon, with a second AddOns link.
 4. **Terms:** shipping item IDs, names and class or subclass is acceptable; no game assets.
