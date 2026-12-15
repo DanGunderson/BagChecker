@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: BagChecker
 ## Notes: Item checklist docked to your bags: track how many of each item you carry.
-## Version: 1.0.1
+## Version: 1.0.2
 ## SavedVariablesPerCharacter: BagCheckerDB
 ## X-Curse-Project-ID: 1874934
 

@@ -1,5 +1,13 @@
 # BagChecker changelog
 
+## 1.0.2 (2026-12-15)
+
+- **Items you have none of now show in red** instead of grey, so they're easier to spot.
+- **Search finds 278 more items by name:**
+  - quest materials such as Blood of Heroes, Skin of Shadow, Hakkari bijous and Ahn'Qiraj scarabs;
+  - class reagents such as Arcane Powder, Symbol of Kings, Holy Candle, Flash Powder and Soul Shard;
+  - more crafting materials, such as Golem Heart.
+
 ## 1.0.1 (2026-12-15)
 
 - Tidied the release notes. The addon itself works the same as 1.0.0.
