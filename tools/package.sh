@@ -36,7 +36,7 @@ while read -r file; do
     fi
     cp "$file" "$stage/BagChecker/$file"
 done
-cp LICENSE README.md "$stage/BagChecker/"
+cp LICENSE README.md CHANGELOG.md "$stage/BagChecker/"
 
 cp BagChecker_Data/BagChecker_Data.toc BagChecker_Data/ItemDB.lua "$stage/BagChecker_Data/"
 cp LICENSE "$stage/BagChecker_Data/"

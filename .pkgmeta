@@ -3,6 +3,12 @@
 # BagChecker_Data. tools/package.sh builds the same zip locally.
 package-as: BagChecker
 
+# Release notes for CurseForge and GitHub. Without this, the packager lists every
+# commit message. Add the new version to CHANGELOG.md before tagging a release.
+manual-changelog:
+    filename: CHANGELOG.md
+    markup-type: markdown
+
 move-folders:
     BagChecker/BagChecker_Data: BagChecker_Data
 
