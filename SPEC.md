@@ -8,7 +8,7 @@ A lightweight addon for **World of Warcraft: Forever** (launched Nov 2026; clien
 
 **User:** anyone who wants to stock up on items before an activity: a raider before raid night, or a crafter gathering materials.
 
-**Success looks like:** open bags → a panel docked to the bags shows each tracked item, grouped under the lists you made, coloured grey / yellow / green by how many you carry versus your target.
+**Success looks like:** open bags → a panel docked to the bags shows each tracked item, grouped under the lists you made, coloured red / yellow / green by how many you carry versus your target.
 
 ### User stories
 
@@ -23,7 +23,7 @@ A lightweight addon for **World of Warcraft: Forever** (launched Nov 2026; clien
 4. **Status colours.** Each row shows icon, name, `have / min`, coloured:
    | State | Rule | Colour |
    |---|---|---|
-   | Missing | count = 0 | grey |
+   | Missing | count = 0 | red |
    | Low | 0 < count < min | yellow |
    | Stocked | count ≥ min | green |
 
@@ -176,7 +176,7 @@ end
 - **Unit (busted, outside the game):** `Status.Get` boundaries; add/edit/remove; lists and presets; General vs multi-list grouping; ordering; dock-target choice; search filtering; DB init from empty or nil.
 - **In-game manual checklist** (no automated harness exists for the WoW client), run before each release:
   1. Fresh install → bags open → panel shows only the Add button.
-  2. Add item with 0 / 1 / ≥min in bags → grey / yellow / green.
+  2. Add item with 0 / 1 / ≥min in bags → red / yellow / green.
   3. Item in two lists appears in both sections; item in no list in General.
   4. Use/loot/move item → colour updates without reopening bags.
   5. Close bags → panel hides. Docking works with Blizzard individual bags, Combined Bags, Baganator and Bagnon.

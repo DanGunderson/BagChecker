@@ -2,7 +2,7 @@
 
 An item checklist for **World of Warcraft: Forever** that sits beside your bags. Make lists of what you want to carry (raid consumables, crafting materials, anything), set how many of each you need, and see at a glance what you're short of.
 
-- **Grey:** you have none.
+- **Red:** you have none.
 - **Yellow:** you have some, but fewer than your minimum.
 - **Green:** you have at least your minimum.
 

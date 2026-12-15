@@ -5,7 +5,7 @@ local Status = {}
 ns.Status = Status
 
 Status.COLORS = {
-    missing = { 0.5, 0.5, 0.5 },
+    missing = { 1.0, 0.25, 0.25 },
     low     = { 1.0, 0.82, 0.0 },
     stocked = { 0.1, 1.0, 0.1 },
 }
