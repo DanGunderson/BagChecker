@@ -1,5 +1,9 @@
 # BagChecker changelog
 
+## 1.0.1 (2026-12-15)
+
+- Tidied the release notes. The addon itself works the same as 1.0.0.
+
 ## 1.0.0 (2026-12-15)
 
 First release, for World of Warcraft: Forever.
