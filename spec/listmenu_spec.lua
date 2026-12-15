@@ -18,6 +18,9 @@ describe("ListMenu", function()
                 end,
             },
         }
+        ns.Menu = {
+            Show = function(_, title, entries) ns.shownMenu = { title = title, entries = entries } end,
+        }
         LoadAddonFile("src/Data.lua", ns)
         LoadAddonFile("src/ListMenu.lua", ns)
         Data = ns.Data
@@ -168,6 +171,71 @@ describe("ListMenu", function()
         it("reports a list that no longer exists", function()
             assert.is_false(ns.ListMenu.Delete("Nope", false))
             assert.are.same({}, changes)
+        end)
+    end)
+
+    describe("Open", function()
+        local function texts()
+            local t = {}
+            for i, entry in ipairs(ns.shownMenu.entries) do
+                t[i] = entry.text
+            end
+            return t
+        end
+
+        local function click(text)
+            for _, entry in ipairs(ns.shownMenu.entries) do
+                if entry.text == text then
+                    entry.onClick()
+                    return
+                end
+            end
+            error("no menu entry " .. text)
+        end
+
+        it("offers only the moves that are possible", function()
+            Data.AddList("Barrow Deeps")
+            ns.ListMenu.Open({}, "Hyjal Summit")
+            assert.are.same({ "Rename", "Move down", "Sort A-Z", "Delete" }, texts())
+            ns.ListMenu.Open({}, "Alchemy")
+            assert.are.same({ "Rename", "Move up", "Move down", "Sort A-Z", "Delete" }, texts())
+            ns.ListMenu.Open({}, "Barrow Deeps")
+            assert.are.same({ "Rename", "Move up", "Sort A-Z", "Delete" }, texts())
+        end)
+
+        it("moves a list and tells the windows", function()
+            ns.ListMenu.Open({}, "Alchemy")
+            click("Move up")
+            assert.are.same({ "Alchemy", "Hyjal Summit" }, Data.GetLists())
+            assert.are.same({ {} }, changes)
+        end)
+
+        it("skips lists with no items when opened from the checklist", function()
+            Data.AddList("Barrow Deeps")
+            Data.AddItem(1, 1, { ["Hyjal Summit"] = true })
+            Data.AddItem(2, 1, { ["Barrow Deeps"] = true })
+            ns.ListMenu.Open({}, "Barrow Deeps", true)
+            assert.are.same({ "Rename", "Move up", "Sort A-Z", "Delete" }, texts())
+            click("Move up")
+            assert.are.same({ "Barrow Deeps", "Hyjal Summit", "Alchemy" }, Data.GetLists())
+        end)
+
+        it("sorts the lists A-Z", function()
+            ns.ListMenu.Open({}, "Alchemy")
+            click("Sort A-Z")
+            assert.are.same({ "Alchemy", "Hyjal Summit" }, Data.GetLists())
+            assert.are.same({ {} }, changes)
+        end)
+
+        it("leaves out Sort A-Z and moves when there's only one list", function()
+            Data.DeleteList("Alchemy")
+            ns.ListMenu.Open({}, "Hyjal Summit")
+            assert.are.same({ "Rename", "Delete" }, texts())
+        end)
+
+        it("gives General only Delete", function()
+            ns.ListMenu.Open({}, "General")
+            assert.are.same({ "Delete" }, texts())
         end)
     end)
 end)

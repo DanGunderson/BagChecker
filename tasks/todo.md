@@ -511,6 +511,24 @@ Commands used below:
 
 ---
 
+### - [x] Task M11: Reorder lists
+
+**Description:** Lists showed in creation order only. The list menu (checklist header and Add window) now has **Move up** / **Move down**, shown only when a move is possible, and **Sort A-Z**, shown when there are two or more lists. From the checklist, moves pass over lists with no items, since those aren't shown there. Both change the saved order of `lists`, so the saved-data shape doesn't change. General stays last. New: `Data.CanMoveList`, `Data.MoveList`, `Data.SortLists`.
+
+**Acceptance criteria:**
+- [x] Move up / Move down change the order on the checklist and in the Add window, and it survives `/reload`
+- [x] Sort A-Z sorts all lists, ignoring case; General stays last
+
+**Verification:**
+- [x] Tests and lint green (162 tests)
+- [x] Manual check: in-game
+
+**Dependencies:** none · **Files:** `src/Data.lua`, `src/ListMenu.lua`, `src/ChecklistFrame.lua`, `src/AddFrame.lua`, specs · **Scope:** S
+
+*Status 2026-12-14: code done; in-game checks 1–5 passed.*
+
+---
+
 ### Checkpoint E: Modifications complete
 - [x] Spec manual checks 9–12 pass in-game (run in M2–M4)
 - [x] Tests and lint green (128 tests)

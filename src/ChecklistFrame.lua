@@ -158,11 +158,11 @@ end
 -- Row widgets are pooled and reused across refreshes.
 local headerPool, itemPool = {}, {}
 
--- Section headers are buttons so a list can be right-clicked (Rename /
--- Delete). General's menu has only Delete.
+-- Section headers are buttons so a list can be right-clicked (Rename, Move,
+-- Sort, Delete). General's menu has only Delete.
 local function Header_OnClick(self, button)
     if button == "RightButton" then
-        ns.ListMenu.Open(self, self.listName)
+        ns.ListMenu.Open(self, self.listName, true)
     end
 end
 
@@ -170,7 +170,7 @@ local function Header_OnEnter(self)
     local general = self.listName == ns.Data.GENERAL
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:SetText(self.listName)
-    GameTooltip:AddLine(general and "Right-click to delete" or "Right-click to rename or delete",
+    GameTooltip:AddLine(general and "Right-click to delete" or "Right-click to rename, move or delete",
         0.8, 0.8, 0.8)
     GameTooltip:Show()
 end

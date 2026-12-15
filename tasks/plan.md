@@ -86,6 +86,7 @@ Full task detail with acceptance criteria is in [todo.md](todo.md).
 - [x] Task M8: Rename to BagChecker (BagCheck was taken on CurseForge; added 2026-12-14)
 - [x] Task M9: Keep the Add item window open after Save (added 2026-12-14)
 - [x] Task M10: Delete General from its header menu (added 2026-12-14)
+- [x] Task M11: Reorder lists (Move up / down, Sort A-Z) (added 2026-12-14)
 
 M2 and M3 both depend only on M1; M4 builds on M3. They share `ChecklistFrame.lua`, so they run one at a time.
 

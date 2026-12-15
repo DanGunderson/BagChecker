@@ -28,13 +28,14 @@ A lightweight addon for **World of Warcraft: Forever** (launched Nov 2026; clien
    | Stocked | count ≥ min | green |
 
    Only a minimum is tracked; there is no maximum.
-5. **Grouped by list.** The panel shows a section per list that has items, in the order I created the lists, then a **General** section. An item in two lists appears in both sections.
+5. **Grouped by list.** The panel shows a section per list that has items, in my list order (the order I created them, unless I've moved or sorted them), then a **General** section. An item in two lists appears in both sections.
 6. **Maintain the list.** Right-clicking a row lets me edit it (change min / lists) or remove it.
 7. **Live counts.** Counts update while the panel is open when I loot, use, buy, or move items.
 8. **Persistence.** My lists survive /reload and logout. Each character has its own lists.
 9. **Manage lists.** I can rename or delete a list by right-clicking its section header on the checklist, or its name in the Add window's list section (which also reaches lists that have no items yet). *(Added 2026-12-13.)*
    - **Rename** asks for the new name. Rules are the same as for new lists: not empty, not "General", and not the name of another list (case-insensitive). Items keep their place under the renamed list.
    - **Delete** asks *Are you sure you want to delete the "<list>" list?* If some items are tracked *only* in that list, the popup lists them, one per line (up to 10, then "...and N more"), asks *Move these items to another list or delete them altogether?*, and I choose each time: **Move items to General** (keep tracking them), **Remove items and list** (stop tracking them) or **Cancel**. Items that are also in other lists just lose this list either way. A list with no such items gets a plain Delete / Cancel.
+   - **Move up** / **Move down** move the list one place; they only appear when there's somewhere to move. From a checklist header, a move passes over lists with no items (they aren't shown there). **Sort A-Z** sorts all lists alphabetically (ignoring case) once; moving still works afterwards. The order is saved and used by both the checklist and the Add window. *(Added 2026-12-14.)*
    - "General" itself is not a real list (it's the items with no list), so it can't be renamed. Its header's right-click menu has only **Delete**, which lists its items the same way and offers **Remove items and list** (stop tracking them) or **Cancel**; there's nowhere to move them. General comes back the next time I add an item with no list.
 10. **Hide and show with bags open.** The docked panel has a close (X) button. Closing it leaves a small **BagChecker** tab attached to the bag window; clicking the tab brings the panel back. `/bc toggle` with bags open does the same toggle, and `/bc show` / `/bc hide` do each half. The choice is remembered (across sessions) the next time I open my bags. *(Added 2026-12-13.)*
 11. **Move the panel.** I can drag the panel by its title bar to anywhere on screen. It then stays at that spot (remembered across sessions) instead of docking, but still shows and hides with my bags. Right-clicking the title bar and choosing **Dock to bags**, or `/bc reset`, docks it back. *(Added 2026-12-13.)*
@@ -186,6 +187,7 @@ end
   10. Delete a list with items only in it → the popup lists those items; **Move items to General** keeps them under General; **Remove items and list** stops tracking them; Cancel changes nothing. Items also in another list stay there. Deleting **General** lists its items and offers only **Remove items and list** or Cancel.
   11. Close the docked panel with X → the tab appears on the bags; tab, `/bc toggle` or `/bc show` brings it back and `/bc hide` hides it; the choice survives closing bags and `/reload`.
   12. Drag the panel away → it reopens there with the bags, across `/reload`; **Dock to bags** / `/bc reset` docks it again.
+  13. **Move up** / **Move down** on a header or in the Add window → the list moves one place (on the checklist, past hidden empty lists) and the order survives `/reload`; **Sort A-Z** sorts all lists; General stays last.
 - Enable `/console scriptErrors 1` during testing; zero Lua errors is a release gate.
 
 ## Boundaries
@@ -238,6 +240,7 @@ end
 - Name: **BagChecker** (renamed from RaidReady, then from BagCheck on 2026-12-14 because CurseForge already had a BagCheck); start fresh, no data migration.
 - Baganator and Bagnon docking are in V1 scope. Baganator confirmed in-game.
 - (2026-12-13) Lists can be renamed and deleted, from the checklist headers and the Add window. Deleting asks each time whether items only in that list move to General or are removed.
+- (2026-12-14) Lists can be reordered with Move up / Move down and Sort A-Z in the list menu, which change the saved order of `lists`; no saved-data change. Chosen over always-alphabetical (no custom order) and drag and drop (much more UI for few lists).
 - (2026-12-14) General can be deleted from its header's right-click menu, to clear many items at once. It stays a derived section (items with no list), so deleting it stops tracking those items; no saved-data change.
 - (2026-12-13) The docked panel has an X button plus a bag-side tab to reopen it; `/bc toggle` toggles it while bags are open. Hidden state is remembered.
 - (2026-12-13) The panel can be dragged anywhere and keeps that spot (still tied to bags opening and closing); **Dock to bags** / `/bc reset` re-docks. Hidden state and position are per character, like the lists.

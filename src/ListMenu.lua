@@ -1,12 +1,13 @@
--- Right-click Rename / Delete for a list, from a checklist section header
--- or a list name in the Add window. General (the items with no list) can
+-- Right-click Rename / Move / Sort / Delete for a list, from a checklist
+-- section header or a list name in the Add window. General (the items with no list) can
 -- only be deleted, which stops tracking its items.
 local _, ns = ...
 
 local ListMenu = {}
 ns.ListMenu = ListMenu
 
--- Called after a list is renamed (old, new) or deleted (old, nil).
+-- Called after a list is renamed (old, new) or deleted (old, nil), or with
+-- no names when only the order changed.
 local function Changed(old, new)
     if ns.Checklist.frame and ns.Checklist.frame:IsShown() then
         ns.Checklist.Refresh()
@@ -252,8 +253,10 @@ local function AskDelete(name)
     end)
 end
 
--- Opens the menu for a list, below anchor. General can't be renamed.
-function ListMenu.Open(anchor, name)
+-- Opens the menu for a list, below anchor. General can't be renamed or
+-- moved (it's always last). fromChecklist: moves pass over lists with no
+-- items, since the checklist doesn't show them.
+function ListMenu.Open(anchor, name, fromChecklist)
     if not name then
         return
     end
@@ -263,10 +266,28 @@ function ListMenu.Open(anchor, name)
         })
         return
     end
-    ns.Menu.Show(anchor, name, {
+    local entries = {
         { text = "Rename", onClick = function()
             StaticPopup_Show("BAGCHECKER_RENAME_LIST", name, nil, name)
         end },
-        { text = "Delete", onClick = function() AskDelete(name) end },
-    })
+    }
+    local function AddMove(text, dir)
+        if ns.Data.CanMoveList(name, dir, fromChecklist) then
+            entries[#entries + 1] = { text = text, onClick = function()
+                if ns.Data.MoveList(name, dir, fromChecklist) then
+                    Changed()
+                end
+            end }
+        end
+    end
+    AddMove("Move up", -1)
+    AddMove("Move down", 1)
+    if #ns.Data.GetLists() > 1 then
+        entries[#entries + 1] = { text = "Sort A-Z", onClick = function()
+            ns.Data.SortLists()
+            Changed()
+        end }
+    end
+    entries[#entries + 1] = { text = "Delete", onClick = function() AskDelete(name) end }
+    ns.Menu.Show(anchor, name, entries)
 end

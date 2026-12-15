@@ -578,14 +578,14 @@ function AddFrame.Open(itemID, lockToItem)
     end
 end
 
--- A list was renamed (old -> new) or deleted (new is nil) from a menu:
--- keep the ticks in step, and leave edit mode if the item stopped being
--- tracked.
+-- A list was renamed (old -> new) or deleted (new is nil) from a menu, or
+-- the lists were reordered (both nil): keep the ticks in step, and leave
+-- edit mode if the item stopped being tracked.
 function AddFrame.OnListChanged(old, new)
     if not frame then
         return
     end
-    if checked[old] then
+    if old and checked[old] then
         checked[old] = nil
         if new then
             checked[new] = true

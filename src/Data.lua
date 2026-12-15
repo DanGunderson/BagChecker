@@ -177,6 +177,61 @@ function Data.RenameList(oldName, newName)
     return clean
 end
 
+local function ListHasItems(list)
+    for _, item in pairs(db.items) do
+        if item.lists[list] then
+            return true
+        end
+    end
+    return false
+end
+
+-- Index of the list next to index in direction dir (-1 up, 1 down), or nil.
+-- With skipEmpty, lists with no items are passed over, as the checklist
+-- doesn't show them.
+local function NeighbourIndex(index, dir, skipEmpty)
+    local i = index + dir
+    while db.lists[i] do
+        if not skipEmpty or ListHasItems(db.lists[i]) then
+            return i
+        end
+        i = i + dir
+    end
+end
+
+function Data.CanMoveList(name, dir, skipEmpty)
+    local index = type(name) == "string" and IndexOfList(name)
+    return index and NeighbourIndex(index, dir, skipEmpty) ~= nil or false
+end
+
+-- Moves a list up (dir -1) or down (dir 1), past the next list (with
+-- skipEmpty, the next list that has items). Returns true, or false plus
+-- "missing" or "edge".
+function Data.MoveList(name, dir, skipEmpty)
+    local index = type(name) == "string" and IndexOfList(name)
+    if not index then
+        return false, "missing"
+    end
+    local target = NeighbourIndex(index, dir, skipEmpty)
+    if not target then
+        return false, "edge"
+    end
+    local list = table.remove(db.lists, index)
+    table.insert(db.lists, target, list)
+    return true
+end
+
+-- Sorts the lists A-Z, ignoring case. Moving them afterwards still works.
+function Data.SortLists()
+    table.sort(db.lists, function(a, b)
+        local la, lb = a:lower(), b:lower()
+        if la ~= lb then
+            return la < lb
+        end
+        return a < b
+    end)
+end
+
 -- True when set holds exactly one key, and it's key.
 local function OnlyKey(set, key)
     return set[key] == true and next(set, key) == nil and next(set) == key
